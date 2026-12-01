@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="text-muted mb-0">A summary of registered students.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('add_student') }}"><i class="bi bi-person-plus me-1"></i>Quick add student</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-4"><div class="panel stat">
+    <div class="stat-icon"><i class="bi bi-people"></i></div>
+    <div><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total students</div></div>
+  </div></div>
+  <div class="col-sm-6 col-xl-4"><div class="panel stat">
+    <div class="stat-icon"><i class="bi bi-diagram-3"></i></div>
+    <div><div class="stat-value">{{ stats.by_department|length }}</div><div class="stat-label">Departments with students</div></div>
+  </div></div>
+  <div class="col-sm-12 col-xl-4"><div class="panel stat">
+    <div class="stat-icon"><i class="bi bi-person-check"></i></div>
+    <div><div class="stat-value">{{ stats.this_month }}</div><div class="stat-label">Added this month</div></div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel h-100">
+      <div class="panel-head">
+        <h2>Recently added</h2>
+        <a href="{{ url_for('students') }}" class="small">View all students</a>
+      </div>
+      {% if recent %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Student</th><th>Department</th><th>Added</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+          {% for s in recent %}
+            <tr>
+              <td><div class="person"><span class="avatar">{{ s.full_name|initials }}</span>
+                <div><a class="fw-semibold" href="{{ url_for('student_details', pk=s.id) }}">{{ s.full_name }}</a>
+                <div class="small text-muted">{{ s.student_id }}</div></div></div></td>
+              <td>{{ s.department }}</td>
+              <td class="text-nowrap">{{ s.created_at|fmt_date }}</td>
+              <td>{% with s=s %}{% include "_row_actions.html" %}{% endwith %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {% include "_empty.html" %}
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel h-100">
+      <div class="panel-head"><h2>Records by department</h2></div>
+      {% if stats.by_department %}
+        <ul class="bars">
+        {% for d in stats.by_department %}
+          <li>
+            <div class="d-flex justify-content-between small mb-1"><span>{{ d.department }}</span><strong>{{ d.total }}</strong></div>
+            <div class="bar"><span style="width: {{ (d.total / stats.total * 100)|round(1) }}%"></span></div>
+          </li>
+        {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted mb-0">Department figures appear once students are added.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

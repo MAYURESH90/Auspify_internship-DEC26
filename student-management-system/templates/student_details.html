@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="{{ url_for('students') }}">All students</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ student.full_name }}</li>
+</ol></nav>
+<section class="panel profile">
+  <div class="profile-head">
+    <span class="avatar avatar-lg">{{ student.full_name|initials }}</span>
+    <div class="flex-grow-1">
+      <h1 class="mb-1">{{ student.full_name }}</h1>
+      <div class="text-muted">{{ student.student_id }} · {{ student.department }} · Semester {{ student.semester }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-primary" href="{{ url_for('edit_student', pk=student.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <button class="btn btn-outline-danger" type="button" data-delete-url="{{ url_for('delete_student', pk=student.id) }}"
+              data-delete-name="{{ student.full_name }}"><i class="bi bi-trash me-1"></i>Delete</button>
+    </div>
+  </div>
+  <dl class="details">
+    <div><dt>Email</dt><dd>{{ student.email }}</dd></div>
+    <div><dt>Phone</dt><dd>{{ student.phone }}</dd></div>
+    <div><dt>Gender</dt><dd>{{ student.gender }}</dd></div>
+    <div><dt>Date of birth</dt><dd>{{ student.date_of_birth|fmt_date }}</dd></div>
+    <div><dt>Course / department</dt><dd>{{ student.department }}</dd></div>
+    <div><dt>Year / semester</dt><dd>{{ student.semester }}</dd></div>
+    <div><dt>Enrollment date</dt><dd>{{ student.enrollment_date|fmt_date }}</dd></div>
+    <div><dt>Record last updated</dt><dd>{{ student.updated_at|fmt_date }}</dd></div>
+    <div class="wide"><dt>Address</dt><dd>{{ student.address }}</dd></div>
+  </dl>
+</section>
+{% endblock %}

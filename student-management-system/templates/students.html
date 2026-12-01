@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}All students{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>All students</h1>
+    <p class="text-muted mb-0">{{ students|length }} of {{ total }} record{{ '' if total == 1 else 's' }} shown.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('add_student') }}"><i class="bi bi-plus-lg me-1"></i>Add student</a>
+</div>
+
+<section class="panel">
+  <form class="filters" method="get" action="{{ url_for('students') }}">
+    <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Name, student ID or email" aria-label="Search">
+    <select class="form-select" name="department" aria-label="Filter by department">
+      <option value="">All departments</option>
+      {% for d in DEPARTMENTS %}<option value="{{ d }}" {{ 'selected' if d == department }}>{{ d }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if query or department %}<a class="btn btn-light" href="{{ url_for('students') }}">Clear</a>{% endif %}
+  </form>
+
+  {% if students %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 students-table">
+      <thead><tr>
+        <th>Student ID</th><th>Full name</th><th>Email</th><th>Phone</th><th>Course / department</th>
+        <th>Semester</th><th>Gender</th><th>Date of birth</th><th>Address</th><th>Enrolled</th><th class="text-end">Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td class="text-nowrap fw-semibold">{{ s.student_id }}</td>
+          <td class="text-nowrap"><a href="{{ url_for('student_details', pk=s.id) }}">{{ s.full_name }}</a></td>
+          <td>{{ s.email }}</td>
+          <td class="text-nowrap">{{ s.phone }}</td>
+          <td>{{ s.department }}</td>
+          <td>{{ s.semester }}</td>
+          <td>{{ s.gender }}</td>
+          <td class="text-nowrap">{{ s.date_of_birth|fmt_date }}</td>
+          <td class="address" title="{{ s.address }}">{{ s.address }}</td>
+          <td class="text-nowrap">{{ s.enrollment_date|fmt_date }}</td>
+          <td>{% with s=s %}{% include "_row_actions.html" %}{% endwith %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% include "_empty.html" %}
+  {% endif %}
+</section>
+{% endblock %}

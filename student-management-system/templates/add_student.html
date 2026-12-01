@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Add student{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1>Add student</h1>
+  <p class="text-muted mb-0">All fields are required. A student ID is generated when you save.</p>
+</div></div>
+{% set cancel_url = url_for('students') %}{% set submit_label = 'Add student' %}
+{% include "_form.html" %}
+{% endblock %}

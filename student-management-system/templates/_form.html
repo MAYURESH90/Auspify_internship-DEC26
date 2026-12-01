@@ -1,0 +1,43 @@
+{% macro field(name, label, type="text", placeholder="") %}
+<div class="col-md-6">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  <input class="form-control {{ 'is-invalid' if name in errors }}" id="{{ name }}" name="{{ name }}" type="{{ type }}"
+         value="{{ form.get(name, '') }}" placeholder="{{ placeholder }}" required
+         {% if type == 'date' %}max="{{ today }}"{% endif %}>
+  {% if name in errors %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+{% macro select(name, label, options) %}
+<div class="col-md-6">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  <select class="form-select {{ 'is-invalid' if name in errors }}" id="{{ name }}" name="{{ name }}" required>
+    <option value="">Select…</option>
+    {% for o in options %}<option value="{{ o }}" {{ 'selected' if form.get(name)|string == o|string }}>{{ o }}</option>{% endfor %}
+  </select>
+  {% if name in errors %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+<form method="post" class="panel form-panel" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    {{ field("full_name", "Full name", placeholder="Aarav Sharma") }}
+    {{ field("email", "Email address", "email", "aarav.sharma@college.edu") }}
+    {{ field("phone", "Phone number", "tel", "+91 98765 43210") }}
+    {{ select("gender", "Gender", GENDERS) }}
+    {{ field("date_of_birth", "Date of birth", "date") }}
+    {{ field("enrollment_date", "Enrollment date", "date") }}
+    {{ select("department", "Course / department", DEPARTMENTS) }}
+    {{ select("semester", "Year / semester", SEMESTERS) }}
+    <div class="col-12">
+      <label class="form-label" for="address">Address</label>
+      <textarea class="form-control {{ 'is-invalid' if 'address' in errors }}" id="address" name="address" rows="3" required
+                placeholder="House number, street, city, postal code">{{ form.get('address', '') }}</textarea>
+      {% if 'address' in errors %}<div class="invalid-feedback">{{ errors['address'] }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-light" href="{{ cancel_url }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+  </div>
+</form>

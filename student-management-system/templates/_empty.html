@@ -1,0 +1,7 @@
+<div class="empty">
+  <i class="bi bi-person-vcard"></i>
+  <h3>No students found</h3>
+  <p>{% if query or department %}No records match your search. Try different words or clear the filters.{% else %}Add your first student to start building the register.{% endif %}</p>
+  {% if query or department %}<a class="btn btn-light" href="{{ url_for('students') }}">Clear filters</a>
+  {% else %}<a class="btn btn-primary" href="{{ url_for('add_student') }}"><i class="bi bi-plus-lg me-1"></i>Add student</a>{% endif %}
+</div>
