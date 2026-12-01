@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, form_error with context %}
+{% block title %}Issue book{% endblock %}
+{% block heading %}Issue book{% endblock %}
+{% block subtitle %}Lend one copy to a registered member.{% endblock %}
+{% block content %}
+{% if not members or not books %}
+<section class="panel">
+  {% if not members %}
+    {% call empty_state('bi-people', 'Register a member first', 'Books can only be issued to registered members.') %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('add_member') }}">Register a member</a>{% endcall %}
+  {% else %}
+    {% call empty_state('bi-book', 'No copies are available', 'Every book is on loan or the catalogue is empty.') %}
+      <a class="btn btn-outline-primary btn-sm" href="{{ url_for('return_book') }}">Record a return</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('add_book') }}">Add a book</a>{% endcall %}
+  {% endif %}
+</section>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="panel"><div class="panel-body">
+      <form method="post" id="issue-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {{ form_error() }}
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="transaction_preview">Transaction ID</label>
+            <input class="form-control" id="transaction_preview" value="{{ next_transaction_id }}" readonly>
+            <div class="form-text">Assigned when saved.</div>
+          </div>
+          <div class="col-12"><hr class="my-1"></div>
+
+          <div class="col-md-6">
+            <label class="form-label" for="member_id">Member <span class="text-danger" aria-hidden="true">*</span></label>
+            <input class="form-control form-control-sm mb-2" type="search" placeholder="Type to filter members" data-filter-for="member_id" aria-label="Filter members">
+            <select class="form-select {{ 'is-invalid' if errors.get('member_id') }}" id="member_id" name="member_id" required>
+              <option value="">Select a member…</option>
+              {% for m in members %}
+              <option value="{{ m.member_id }}" data-name="{{ m.full_name }}" data-loans="{{ m.active_loans }}" {{ 'selected' if values.get('member_id') == m.member_id }}>{{ m.member_id }} — {{ m.full_name }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.get('member_id') %}<div class="invalid-feedback d-block">{{ errors['member_id'] }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="book_id">Book <span class="text-danger" aria-hidden="true">*</span></label>
+            <input class="form-control form-control-sm mb-2" type="search" placeholder="Type to filter books" data-filter-for="book_id" aria-label="Filter books">
+            <select class="form-select {{ 'is-invalid' if errors.get('book_id') }}" id="book_id" name="book_id" required>
+              <option value="">Select an available book…</option>
+              {% for b in books %}
+              <option value="{{ b.book_id }}" data-title="{{ b.title }}" data-author="{{ b.author }}" data-shelf="{{ b.shelf_location }}" data-available="{{ b.available_quantity }}" data-total="{{ b.total_quantity }}" {{ 'selected' if values.get('book_id') == b.book_id }}>{{ b.book_id }} — {{ b.title }} ({{ b.available_quantity }} left)</option>
+              {% endfor %}
+            </select>
+            {% if errors.get('book_id') %}<div class="invalid-feedback d-block">{{ errors['book_id'] }}</div>{% endif %}
+          </div>
+
+          <div class="col-md-3"><label class="form-label" for="member_code_display">Member ID</label><input class="form-control" id="member_code_display" readonly></div>
+          <div class="col-md-3"><label class="form-label" for="member_name_display">Member name</label><input class="form-control" id="member_name_display" readonly></div>
+          <div class="col-md-3"><label class="form-label" for="book_code_display">Book ID</label><input class="form-control" id="book_code_display" readonly></div>
+          <div class="col-md-3"><label class="form-label" for="book_title_display">Book title</label><input class="form-control" id="book_title_display" readonly></div>
+
+          <div class="col-md-6">
+            <label class="form-label" for="issue_date">Issue date <span class="text-danger" aria-hidden="true">*</span></label>
+            <input class="form-control {{ 'is-invalid' if errors.get('issue_date') }}" type="date" id="issue_date" name="issue_date" value="{{ values.get('issue_date', '') }}" max="{{ today }}" required>
+            {% if errors.get('issue_date') %}<div class="invalid-feedback d-block">{{ errors['issue_date'] }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="due_date">Due date <span class="text-danger" aria-hidden="true">*</span></label>
+            <input class="form-control {{ 'is-invalid' if errors.get('due_date') }}" type="date" id="due_date" name="due_date" value="{{ values.get('due_date', '') }}" required>
+            {% if errors.get('due_date') %}<div class="invalid-feedback d-block">{{ errors['due_date'] }}</div>{% endif %}
+            <div class="d-flex flex-wrap gap-1 mt-2">
+              {% for d in [7, 14, 21, 30] %}<button class="btn btn-outline-secondary btn-sm" type="button" data-due-days="{{ d }}">+{{ d }} days</button>{% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Issue book</button>
+          <a class="btn btn-outline-secondary" href="{{ url_for('dashboard') }}">Cancel</a>
+        </div>
+      </form>
+    </div></section>
+  </div>
+  <div class="col-lg-4">
+    <section class="panel"><div class="panel-head"><h2>Loan summary</h2></div><div class="panel-body">
+      <dl class="detail-list">
+        <dt>Member</dt><dd id="sum_member">—</dd>
+        <dt>Their loans</dt><dd id="sum_loans">—</dd>
+        <dt>Book</dt><dd id="sum_book">—</dd>
+        <dt>Author</dt><dd id="sum_author">—</dd>
+        <dt>Shelf</dt><dd id="sum_shelf">—</dd>
+        <dt>In stock</dt><dd id="sum_available">—</dd>
+      </dl>
+    </div></section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

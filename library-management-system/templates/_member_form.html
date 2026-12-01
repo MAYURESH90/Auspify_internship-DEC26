@@ -1,0 +1,23 @@
+{% from "_macros.html" import field, form_error with context %}
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_error() }}
+  <div class="row g-3">
+    <div class="col-md-6">{{ field('full_name', 'Full name', required=True, attrs='maxlength="100"') }}</div>
+    <div class="col-md-6">{{ field('email', 'Email', type='email', required=True, attrs='maxlength="120"') }}</div>
+    <div class="col-md-6">{{ field('phone', 'Phone number', type='tel', required=True, placeholder='+91 98765 43210', attrs='maxlength="25"') }}</div>
+    <div class="col-md-6">
+      <label class="form-label" for="registration_date">Registration date</label>
+      <input class="form-control" id="registration_date" type="text" value="{{ (member.registration_date if member else today)|fdate }}" readonly>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="address">Address</label>
+      <textarea class="form-control {{ 'is-invalid' if errors.get('address') }}" id="address" name="address" rows="2" maxlength="250">{{ values.get('address') or '' }}</textarea>
+      {% if errors.get('address') %}<div class="invalid-feedback d-block">{{ errors['address'] }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-4">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ submit_label }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('members') }}">Cancel</a>
+  </div>
+</form>

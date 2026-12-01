@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Register member{% endblock %}
+{% block heading %}Register member{% endblock %}
+{% block subtitle %}A Member ID is generated when you save.{% endblock %}
+{% block content %}
+<section class="panel"><div class="panel-body">
+  {% with member=none, submit_label='Register member' %}{% include "_member_form.html" %}{% endwith %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, empty_state with context %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subtitle %}Where the library stands today, {{ today|fdate }}.{% endblock %}
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('issue_book') }}"><i class="bi bi-box-arrow-up-right"></i> Issue book</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('return_book') }}"><i class="bi bi-box-arrow-in-down-left"></i> Return book</a>
+  <a class="btn btn-outline-secondary" href="{{ url_for('add_book') }}"><i class="bi bi-plus-lg"></i> Add book</a>
+{% endblock %}
+
+{% block content %}
+<section class="stat-strip" aria-label="Library summary">
+  <a class="stat" href="{{ url_for('books') }}">
+    <span class="stat-value">{{ stats.total_copies }}</span>
+    <span class="stat-label">Total books</span>
+    <span class="stat-note">{{ stats.titles }} title{{ '' if stats.titles == 1 else 's' }}</span>
+  </a>
+  <a class="stat" href="{{ url_for('books', availability='available') }}">
+    <span class="stat-value">{{ stats.available_copies }}</span>
+    <span class="stat-label">Available books</span>
+    <span class="stat-note">On the shelf now</span>
+  </a>
+  <a class="stat" href="{{ url_for('return_book') }}">
+    <span class="stat-value">{{ stats.issued }}</span>
+    <span class="stat-label">Issued books</span>
+    <span class="stat-note">Currently on loan</span>
+  </a>
+  <a class="stat" href="{{ url_for('members') }}">
+    <span class="stat-value">{{ stats.members }}</span>
+    <span class="stat-label">Library members</span>
+    <span class="stat-note">Registered</span>
+  </a>
+  <a class="stat {{ 'stat-bad' if stats.overdue }}" href="{{ url_for('transactions', status='Overdue') }}">
+    <span class="stat-value">{{ stats.overdue }}</span>
+    <span class="stat-label">Overdue books</span>
+    <span class="stat-note">Past their due date</span>
+  </a>
+</section>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent transactions</h2>
+        <a href="{{ url_for('transactions') }}">View all</a>
+      </div>
+      {% if recent_transactions %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Transaction</th><th>Book</th><th>Member</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for t in recent_transactions %}
+            <tr>
+              <td class="code">{{ t.transaction_id }}</td>
+              <td>{{ t.book_title }}<span class="cell-sub">{{ t.book_code }}</span></td>
+              <td>{{ t.member_name }}<span class="cell-sub">{{ t.member_code }}</span></td>
+              <td class="text-nowrap">{{ t.due_date|fdate }}</td>
+              <td>{{ tag(t.display_status) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {% call empty_state('bi-arrow-left-right', 'No transactions yet', 'Issue a book to a member and the activity will appear here.') %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('issue_book') }}">Issue a book</a>
+        {% endcall %}
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recently added books</h2>
+        <a href="{{ url_for('books') }}">View all</a>
+      </div>
+      {% if recent_books %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Title</th><th>Added</th><th>Copies</th></tr></thead>
+          <tbody>
+          {% for b in recent_books %}
+            <tr>
+              <td><a class="fw-semibold text-decoration-none" href="{{ url_for('book_details', book_code=b.book_id) }}">{{ b.title }}</a>
+                  <span class="cell-sub">{{ b.author }}</span></td>
+              <td class="text-nowrap">{{ b.date_added|fdate }}</td>
+              <td>{{ b.available_quantity }} / {{ b.total_quantity }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {% call empty_state('bi-book', 'The catalogue is empty', 'Add your first book to start tracking inventory.') %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('add_book') }}">Add a book</a>
+        {% endcall %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

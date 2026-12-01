@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | Shelfmark</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% set nav = [
+  ('Dashboard',    'bi-grid-1x2',               'dashboard',    ['dashboard']),
+  ('Books',        'bi-book',                   'books',        ['books', 'add_book', 'edit_book', 'book_details']),
+  ('Issue Book',   'bi-box-arrow-up-right',     'issue_book',   ['issue_book']),
+  ('Return Book',  'bi-box-arrow-in-down-left', 'return_book',  ['return_book']),
+  ('Members',      'bi-people',                 'members',      ['members', 'add_member', 'edit_member']),
+  ('Transactions', 'bi-arrow-left-right',       'transactions', ['transactions']),
+  ('Reports',      'bi-file-earmark-bar-graph', 'reports_page', ['reports_page']),
+] %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <span class="brand-mark"><i class="bi bi-journal-bookmark-fill"></i></span>
+    <span class="brand-name">Shelfmark<span class="brand-sub">Library management</span></span>
+  </a>
+  <nav class="side-nav">
+    {% for label, icon, endpoint, group in nav %}
+    <a class="side-link {{ 'active' if request.endpoint in group }}" href="{{ url_for(endpoint) }}"
+       {% if request.endpoint in group %}aria-current="page"{% endif %}>
+      <i class="bi {{ icon }}"></i>{{ label }}
+    </a>
+    {% endfor %}
+  </nav>
+  <div class="side-foot">Signed in as Administrator</div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="app-main">
+  <header class="topbar d-lg-none">
+    <button class="btn btn-sm" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">
+      <i class="bi bi-list fs-5"></i>
+    </button>
+    <span class="display-font fs-5">Shelfmark</span>
+  </header>
+
+  <main class="content">
+    <div class="page-head">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        {% block subtitle_wrap %}<p class="page-sub">{% block subtitle %}{% endblock %}</p>{% endblock %}
+      </div>
+      <div class="page-actions">{% block actions %}{% endblock %}</div>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div class="toast-stack" aria-live="polite" aria-atomic="true">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  {% set icon = {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(category, 'bi-info-circle-fill') %}
+  <div class="toast toast-{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}"
+       data-bs-autohide="{{ 'false' if category == 'danger' else 'true' }}" data-bs-delay="6000">
+    <div class="d-flex gap-2 p-3">
+      <i class="bi {{ icon }} lead-icon"></i>
+      <div class="flex-grow-1">{{ message }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Dismiss"></button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="confirmTitle">Please confirm</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmMessage"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmAccept">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

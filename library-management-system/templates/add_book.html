@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Add book{% endblock %}
+{% block heading %}Add book{% endblock %}
+{% block subtitle %}A Book ID is generated when you save.{% endblock %}
+{% block content %}
+<section class="panel"><div class="panel-body">
+  {% with book=none, submit_label='Save book', cancel_url=url_for('books') %}{% include "_book_form.html" %}{% endwith %}
+</div></section>
+{% endblock %}

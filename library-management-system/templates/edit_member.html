@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Edit member{% endblock %}
+{% block heading %}Edit member{% endblock %}
+{% block subtitle %}{{ member.member_id }} · {{ member.full_name }}{% endblock %}
+{% block content %}
+<section class="panel"><div class="panel-body">
+  {% with submit_label='Save changes' %}{% include "_member_form.html" %}{% endwith %}
+</div></section>
+{% endblock %}

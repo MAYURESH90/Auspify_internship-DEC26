@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, empty_state, pagination with context %}
+{% block title %}Members{% endblock %}
+{% block heading %}Members{% endblock %}
+{% block subtitle %}{{ result.total }} member{{ '' if result.total == 1 else 's' }}{{ ' match your search' if q else ' registered' }}.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('add_member') }}"><i class="bi bi-person-plus"></i> Register member</a>{% endblock %}
+{% block content %}
+<form class="filter-bar" method="get" action="{{ url_for('members') }}" role="search">
+  <input class="form-control grow" type="search" name="q" value="{{ q }}" placeholder="Search by name, Member ID, email or phone" aria-label="Search members">
+  <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+  {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('members') }}">Clear</a>{% endif %}
+</form>
+<section class="panel">
+  {% if result['items'] %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Member ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Registered</th><th>Active loans</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for m in result['items'] %}
+      <tr>
+        <td class="code">{{ m.member_id }}</td>
+        <td class="fw-semibold">{{ m.full_name }}{% if m.address %}<span class="cell-sub">{{ m.address }}</span>{% endif %}</td>
+        <td>{{ m.email }}</td>
+        <td>{{ m.phone }}</td>
+        <td class="text-nowrap">{{ m.registration_date|fdate }}</td>
+        <td>{{ m.active_loans }}</td>
+        <td><div class="row-actions">
+          <a class="btn btn-outline-secondary btn-icon" href="{{ url_for('issue_book', member=m.member_id) }}" title="Issue a book to this member" aria-label="Issue a book to {{ m.full_name }}"><i class="bi bi-box-arrow-up-right"></i></a>
+          <a class="btn btn-outline-secondary btn-icon" href="{{ url_for('edit_member', member_code=m.member_id) }}" title="Edit" aria-label="Edit {{ m.full_name }}"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{{ url_for('delete_member', member_code=m.member_id) }}"
+                data-confirm="Delete {{ m.full_name }} ({{ m.member_id }})? Their past transactions stay in the history."
+                data-confirm-title="Delete member" data-confirm-button="Delete member">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-outline-danger btn-icon" type="submit" title="Delete" aria-label="Delete {{ m.full_name }}"><i class="bi bi-trash"></i></button>
+          </form>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pagination(result) }}
+  {% elif q %}
+    {% call empty_state('bi-search', 'No members match', 'Check the spelling or search by Member ID or email.') %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('members') }}">Clear search</a>{% endcall %}
+  {% else %}
+    {% call empty_state('bi-people', 'No members yet', 'Register a member so you can issue books to them.') %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('add_member') }}">Register a member</a>{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

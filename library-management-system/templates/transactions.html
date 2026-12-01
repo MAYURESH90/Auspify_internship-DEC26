@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, empty_state, pagination with context %}
+{% block title %}Transactions{% endblock %}
+{% block heading %}Transactions{% endblock %}
+{% block subtitle %}{{ result.total }} record{{ '' if result.total == 1 else 's' }}{{ ' match your filters' if (q or status) }}.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('issue_book') }}"><i class="bi bi-box-arrow-up-right"></i> Issue book</a>{% endblock %}
+{% block content %}
+<form class="filter-bar" method="get" action="{{ url_for('transactions') }}" role="search">
+  <input class="form-control grow" type="search" name="q" value="{{ q }}" placeholder="Search by Transaction ID, book or member" aria-label="Search transactions">
+  <select class="form-select" name="status" data-autosubmit aria-label="Filter by status">
+    <option value="">All statuses</option>
+    {% for s in ['Issued', 'Overdue', 'Returned'] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+  {% if q or status %}<a class="btn btn-outline-secondary" href="{{ url_for('transactions') }}">Clear</a>{% endif %}
+</form>
+<section class="panel">
+  {% if result['items'] %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Transaction</th><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+    {% for t in result['items'] %}
+      <tr>
+        <td class="code">{{ t.transaction_id }}</td>
+        <td>{{ t.book_title }}<span class="cell-sub">{{ t.book_code }}</span></td>
+        <td>{{ t.member_name }}<span class="cell-sub">{{ t.member_code }}</span></td>
+        <td class="text-nowrap">{{ t.issue_date|fdate }}</td>
+        <td class="text-nowrap">{{ t.due_date|fdate }}</td>
+        <td class="text-nowrap">{{ t.return_date|fdate }}</td>
+        <td>{{ tag(t.display_status) }}</td>
+        <td class="text-end">{% if t.status == 'Issued' %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('return_book', txn=t.transaction_id) }}">Return</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pagination(result) }}
+  {% elif q or status %}
+    {% call empty_state('bi-search', 'No transactions match', 'Try a different search or status.') %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('transactions') }}">Clear filters</a>{% endcall %}
+  {% else %}
+    {% call empty_state('bi-arrow-left-right', 'No transactions yet', 'Issued and returned books are recorded here.') %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('issue_book') }}">Issue a book</a>{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% from "_macros.html" import field, form_error with context %}
+<datalist id="category-list">
+  {% for c in categories %}<option value="{{ c }}">{% endfor %}
+  {% for c in ['Fiction', 'Non-fiction', 'Science', 'Technology', 'History', 'Biography', 'Children', 'Reference'] if c not in categories %}<option value="{{ c }}">{% endfor %}
+</datalist>
+<form method="post" novalidate id="book-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_error() }}
+  <div class="row g-3">
+    <div class="col-md-4">{{ field('isbn', 'ISBN', required=True, hint='10 or 13 digits; hyphens are optional.', placeholder='978-0-13-235088-4') }}</div>
+    <div class="col-md-8">{{ field('title', 'Book title', required=True, attrs='maxlength="200"') }}</div>
+    <div class="col-md-6">{{ field('author', 'Author', required=True, attrs='maxlength="150"') }}</div>
+    <div class="col-md-6">{{ field('publisher', 'Publisher', attrs='maxlength="150"') }}</div>
+    <div class="col-md-4">{{ field('category', 'Category / genre', required=True, list_id='category-list', attrs='maxlength="60"', hint='Pick one or type a new category.') }}</div>
+    <div class="col-md-4">{{ field('publication_year', 'Publication year', type='number', attrs='min="1000" max="9999"') }}</div>
+    <div class="col-md-4">{{ field('shelf_location', 'Shelf location', placeholder='A-12', attrs='maxlength="30"') }}</div>
+    <div class="col-md-4">{{ field('total_quantity', 'Total quantity', type='number', required=True, attrs='min="1" max="10000"') }}</div>
+    <div class="col-md-4">
+      {% if book %}
+        <label class="form-label" for="available_quantity">Available quantity</label>
+        <input class="form-control" id="available_quantity" type="number" value="{{ book.available_quantity }}" readonly>
+        <div class="form-text">Calculated from the total minus copies currently issued.</div>
+      {% else %}
+        <label class="form-label" for="available_quantity">Available quantity</label>
+        <input class="form-control" id="available_quantity" type="number" value="{{ values.get('total_quantity', '') }}" readonly>
+        <div class="form-text">New books start fully available.</div>
+      {% endif %}
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="date_added">Date added</label>
+      <input class="form-control" id="date_added" type="text" value="{{ (book.date_added if book else today)|fdate }}" readonly>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-4">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ submit_label }}</button>
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</form>

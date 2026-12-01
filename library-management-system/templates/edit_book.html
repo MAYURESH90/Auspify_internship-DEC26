@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Edit book{% endblock %}
+{% block heading %}Edit book{% endblock %}
+{% block subtitle %}{{ book.book_id }} · {{ book.title }}{% endblock %}
+{% block content %}
+<section class="panel"><div class="panel-body">
+  {% with submit_label='Save changes', cancel_url=url_for('book_details', book_code=book.book_id) %}{% include "_book_form.html" %}{% endwith %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state with context %}
+{% block title %}Reports{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block subtitle %}Live figures from the database. Export any view as CSV.{% endblock %}
+{% block actions %}
+  <a class="btn btn-primary" href="{{ url_for('export_report', type=report.key, start=report.start or None, end=report.end or None) }}"><i class="bi bi-download"></i> Export CSV</a>
+{% endblock %}
+{% block content %}
+<nav class="report-tabs" aria-label="Report type">
+  {% for key, spec in report_types.items() %}
+  <a href="{{ url_for('reports_page', type=key, start=report.start or None, end=report.end or None) }}" class="{{ 'active' if key == report.key }}" {% if key == report.key %}aria-current="page"{% endif %}>{{ spec.title }}</a>
+  {% endfor %}
+</nav>
+
+<section class="panel mb-4">
+  <div class="panel-head">
+    <div><h2>{{ report.title }}</h2><div class="text-muted small">{{ report.description }}</div></div>
+  </div>
+  <div class="panel-body">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('reports_page') }}">
+      <input type="hidden" name="type" value="{{ report.key }}">
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label" for="start">From ({{ report.date_label }})</label>
+        <input class="form-control" type="date" id="start" name="start" value="{{ report.start }}">
+      </div>
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label" for="end">To ({{ report.date_label }})</label>
+        <input class="form-control" type="date" id="end" name="end" value="{{ report.end }}">
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Apply dates</button>
+        {% if report.start or report.end %}<a class="btn btn-outline-secondary" href="{{ url_for('reports_page', type=report.key) }}">Reset</a>{% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<div class="mini-stats" aria-label="Report summary">
+  {% for label, value in report.summary %}<div class="mini-stat"><strong>{{ value }}</strong><span>{{ label }}</span></div>{% endfor %}
+</div>
+
+<section class="panel">
+  {% if report.rows %}
+  <div class="table-responsive"><table class="table table-hover report-table">
+    <thead><tr>{% for h in report.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in report.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+    {{ empty_state('bi-file-earmark-bar-graph', 'No records in this report', 'Nothing matches the selected report and dates. Reset the dates or pick another report.') }}
+  {% endif %}
+</section>
+{% endblock %}

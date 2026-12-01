@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, empty_state, pagination with context %}
+{% block title %}Return book{% endblock %}
+{% block heading %}Return book{% endblock %}
+{% block subtitle %}{{ result.total }} open loan{{ '' if result.total == 1 else 's' }}{{ ' match your search' if q }}.{% endblock %}
+{% block content %}
+{% if selected %}
+<section class="panel mb-4">
+  <div class="panel-head"><h2>Confirm return</h2>{{ tag(selected.display_status) }}</div>
+  <div class="panel-body">
+    <div class="row g-4 align-items-end">
+      <div class="col-lg-8">
+        <dl class="detail-list">
+          <dt>Transaction</dt><dd class="code">{{ selected.transaction_id }}</dd>
+          <dt>Book</dt><dd>{{ selected.book_title }} ({{ selected.book_code }})</dd>
+          <dt>Member</dt><dd>{{ selected.member_name }} ({{ selected.member_code }})</dd>
+          <dt>Issue date</dt><dd>{{ selected.issue_date|fdate }}</dd>
+          <dt>Due date</dt><dd>{{ selected.due_date|fdate }}{% if selected.days_overdue %} <span class="text-danger">({{ selected.days_overdue }} day{{ '' if selected.days_overdue == 1 else 's' }} overdue)</span>{% endif %}</dd>
+          <dt>Return date</dt><dd>{{ today|fdate }} (today)</dd>
+        </dl>
+      </div>
+      <div class="col-lg-4">
+        <form method="post" action="{{ url_for('return_book') }}" class="d-flex gap-2 justify-content-lg-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="transaction_id" value="{{ selected.transaction_id }}">
+          <a class="btn btn-outline-secondary" href="{{ url_for('return_book', q=q) if q else url_for('return_book') }}">Cancel</a>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Confirm return</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<form class="filter-bar" method="get" action="{{ url_for('return_book') }}" role="search">
+  <input class="form-control grow" type="search" name="q" value="{{ q }}" placeholder="Search by Member ID, Book ID or Transaction ID" aria-label="Search open loans">
+  <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+  {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('return_book') }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  {% if result['items'] %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Transaction</th><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+    {% for t in result['items'] %}
+      <tr>
+        <td class="code">{{ t.transaction_id }}</td>
+        <td>{{ t.book_title }}<span class="cell-sub">{{ t.book_code }}</span></td>
+        <td>{{ t.member_name }}<span class="cell-sub">{{ t.member_code }}</span></td>
+        <td class="text-nowrap">{{ t.issue_date|fdate }}</td>
+        <td class="text-nowrap">{{ t.due_date|fdate }}</td>
+        <td>{{ tag(t.display_status) }}{% if t.days_overdue %}<span class="cell-sub">{{ t.days_overdue }} day{{ '' if t.days_overdue == 1 else 's' }} late</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{{ url_for('return_book', txn=t.transaction_id, q=q or None, page=result.page if result.page > 1 else None) }}">Select</a></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pagination(result) }}
+  {% elif q %}
+    {% call empty_state('bi-search', 'No open loans match', 'Search by Member ID, Book ID or Transaction ID.') %}
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('return_book') }}">Clear search</a>{% endcall %}
+  {% else %}
+    {{ empty_state('bi-check2-circle', 'Nothing to return', 'Every issued book has been returned.') }}
+  {% endif %}
+</section>
+{% endblock %}
