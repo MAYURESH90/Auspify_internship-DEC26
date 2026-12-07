@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reports</h1><p>Live reports calculated from current database records.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('export_report', **dict(request.args.to_dict(), report=report.key)) }}"><i class="bi bi-download"></i> Export CSV</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-3"><div class="card report-nav"><div class="list-group list-group-flush">
+    {% for key, item in catalog.items() %}
+    <a class="list-group-item list-group-item-action{% if key == report.key %} active{% endif %}" href="{{ url_for('reports_page', report=key) }}"><i class="bi {{ item.icon }}"></i>{{ item.title }}</a>
+    {% endfor %}
+  </div></div></div>
+  <div class="col-lg-9">
+    <form class="card filter-bar" method="get" action="{{ url_for('reports_page') }}">
+      <input type="hidden" name="report" value="{{ report.key }}">
+      <div class="row g-2 align-items-end">
+        {% if report.dated %}
+        <div class="col-6 col-md-3"><label class="form-label" for="date_from">From</label><input class="form-control" type="date" id="date_from" name="date_from" value="{{ report.date_from or '' }}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="date_to">To</label><input class="form-control" type="date" id="date_to" name="date_to" value="{{ report.date_to or '' }}"></div>
+        {% endif %}
+        <div class="col-12 col-md-{{ 3 if report.dated else 6 }}"><label class="form-label" for="category">Category</label>
+          <select class="form-select" id="category" name="category" data-autosubmit><option value="">All categories</option>
+            {% for c in categories %}<option value="{{ c.id }}"{% if report.category_id == c.id %} selected{% endif %}>{{ c.category_name }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Apply</button><a class="btn btn-light" href="{{ url_for('reports_page', report=report.key) }}">Reset</a></div>
+      </div>
+    </form>
+    <div class="card">
+      <div class="card-head"><div><h2>{{ report.title }}</h2><div class="text-muted small">{{ report.description }}</div></div></div>
+      <div class="summary-strip">
+        {% for label, value, kind in report.summary %}<div><span class="kpi-label">{{ label }}</span><span class="summary-value">{{ value|cell(kind) }}</span></div>{% endfor %}
+      </div>
+      {% if report.rows %}
+      <div class="table-responsive"><table class="table table-ui align-middle mb-0">
+        <thead><tr>{% for label, kind in report.columns %}<th{% if kind in ('int', 'money', 'percent', 'signed') %} class="num"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in report.rows %}<tr>{% for value in row %}{% set kind = report.columns[loop.index0][1] %}<td{% if kind in ('int', 'money', 'percent', 'signed') %} class="num"{% endif %}>{{ value|cell(kind) }}</td>{% endfor %}</tr>{% endfor %}
+        </tbody></table></div>
+      <div class="card-foot"><span class="text-muted small">{{ report.rows|length|num }} row{{ '' if report.rows|length == 1 else 's' }}</span></div>
+      {% else %}<div class="card-body">{{ empty_state('bi-file-earmark-text', 'No records for this report', 'Nothing matches the current filters.', url_for('reports_page', report=report.key), 'Clear filters') }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% from "_macros.html" import field, textarea, select with context %}
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3"><div class="card-head"><h2>Product details</h2></div><div class="card-body">
+        <div class="row">
+          <div class="col-md-5">{{ field('sku', 'SKU', form, errors, required=True, attrs='maxlength="40" autocomplete="off" style="text-transform:uppercase"', help='Unique stock keeping unit, e.g. EL-LAP-001.') }}</div>
+          <div class="col-md-7">{{ field('product_name', 'Product name', form, errors, required=True, attrs='maxlength="120"') }}</div>
+        </div>
+        {{ textarea('description', 'Description', form, errors, rows=2) }}
+        <div class="row">
+          <div class="col-md-4">{{ select('category_id', 'Category', form, errors, categories|map(attribute='id')|zip(categories|map(attribute='category_name'))|list, required=True) }}</div>
+          <div class="col-md-4">{{ select('supplier_id', 'Supplier', form, errors, suppliers|map(attribute='id')|zip(suppliers|map(attribute='supplier_name'))|list, placeholder='No supplier') }}</div>
+          <div class="col-md-4">{{ select('unit', 'Unit of measurement', form, errors, units|zip(units)|list, required=True) }}</div>
+        </div>
+        {% if not categories %}<div class="form-text text-danger mb-2">Create a category first on the <a href="{{ url_for('categories') }}">Categories</a> page.</div>{% endif %}
+      </div></div>
+      <div class="card"><div class="card-head"><h2>Pricing and stock levels</h2></div><div class="card-body">
+        <div class="row">
+          <div class="col-md-6">{{ field('purchase_price', 'Purchase price (' ~ currency ~ ')', form, errors, required=True, attrs='inputmode="decimal" placeholder="0.00"') }}</div>
+          <div class="col-md-6">{{ field('selling_price', 'Selling price (' ~ currency ~ ')', form, errors, required=True, attrs='inputmode="decimal" placeholder="0.00"') }}</div>
+        </div>
+        <div class="row">
+          <div class="col-md-4">
+            {% if mode == 'edit' %}
+            <div class="mb-3"><label class="form-label" for="current_stock_view">Current stock</label>
+              <input class="form-control" id="current_stock_view" value="{{ product.current_stock|num }}" disabled>
+              <div class="form-text">Changed only by <a href="{{ url_for('stock_in', product=product.id) }}">stock movements</a>.</div></div>
+            {% else %}{{ field('current_stock', 'Current stock quantity', form, errors, required=True, attrs='inputmode="numeric"', help='Recorded as opening stock.') }}{% endif %}
+          </div>
+          <div class="col-md-4">{{ field('minimum_stock', 'Minimum stock level', form, errors, required=True, attrs='inputmode="numeric"', help='Low stock alert threshold.') }}</div>
+          <div class="col-md-4">{{ field('maximum_stock', 'Maximum stock level', form, errors, attrs='inputmode="numeric"', help='Optional.') }}</div>
+        </div>
+        {{ field('storage_location', 'Storage location', form, errors, attrs='maxlength="80" placeholder="e.g. Rack A1"') }}
+      </div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card"><div class="card-head"><h2>Record details</h2></div><div class="card-body small">
+        <dl class="detail-list">
+          <dt>Product ID</dt><dd>{{ product.product_id if mode == 'edit' else 'Generated on save (PRD-0001…)' }}</dd>
+          <dt>Date added</dt><dd>{{ (product.created_at if mode == 'edit' else today)|dmy }}</dd>
+        </dl>
+        <p class="text-muted mb-0">Required fields are marked with *. SKUs are stored in capitals and cannot repeat.</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ 'Save changes' if mode == 'edit' else 'Save product' }}</button>
+    <a class="btn btn-light" href="{{ url_for('product_details', row_id=product.id) if mode == 'edit' else url_for('inventory') }}">Cancel</a>
+  </div>
+</form>

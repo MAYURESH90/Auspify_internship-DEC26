@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Add product{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Add product</h1><p>Create an inventory item. Opening stock is logged in the stock history.</p></div></div>
+{% set mode = 'add' %}
+{% include "_product_form.html" %}
+{% endblock %}

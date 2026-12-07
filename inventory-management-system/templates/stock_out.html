@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, textarea, select, product_select, empty_state, tx_table with context %}
+{% block title %}Stock out{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock out</h1><p>Record stock issued. Quantities can never go below zero.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{{ url_for('stock_history') }}">Stock history</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><form method="post" id="stock-form" data-mode="out" class="card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-head"><h2>New stock out transaction</h2></div>
+    <div class="card-body">
+      {{ product_select(products, form, errors, hide_empty=True) }}
+      <div class="row">
+        <div class="col-md-6">{{ field('quantity', 'Quantity issued', form, errors, required=True, attrs='inputmode="numeric" min="1"') }}</div>
+        <div class="col-md-6">{{ select('reason', 'Reason', form, errors, ['Sale', 'Internal Use', 'Damaged Goods', 'Other']|zip(['Sale', 'Internal Use', 'Damaged Goods', 'Other'])|list, required=True, placeholder='Select a reason…') }}</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6">{{ field('transaction_date', 'Date', form, errors, type='date', attrs='max="' ~ today ~ '"') }}</div>
+        <div class="col-md-6">{{ field('reference_number', 'Reference number', form, errors, attrs='maxlength="60"', help='Invoice, order or requisition number.') }}</div>
+      </div>
+      {{ textarea('notes', 'Notes', form, errors, rows=2, help='Required when the reason is Other.') }}
+    </div>
+    <div class="card-foot"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Record stock out</button></div>
+  </form></div>
+  <div class="col-lg-5">
+    <div class="card preview-card"><div class="card-head"><h2>Stock preview</h2></div><div class="card-body">
+      <dl class="detail-list" aria-live="polite">
+        <dt>Available stock</dt><dd data-preview="stock">—</dd>
+        <dt>After this transaction</dt><dd data-preview="after">—</dd>
+        <dt>Status after</dt><dd data-preview="status">—</dd>
+      </dl>
+      <p class="text-muted small mb-0" data-preview="note">Select a product to see what is available.</p>
+    </div></div>
+  </div>
+</div>
+<div class="card mt-3"><div class="card-head"><h2>Recent stock out</h2></div>
+  {% if recent %}{{ tx_table(recent) }}{% else %}<div class="card-body">{{ empty_state('bi-box-arrow-up', 'Nothing issued yet', 'Transactions you record here will be listed.') }}</div>{% endif %}
+</div>
+{% endblock %}

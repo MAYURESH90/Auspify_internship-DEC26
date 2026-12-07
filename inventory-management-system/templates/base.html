@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | Auspify Inventory</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% set nav = [
+  ('dashboard', 'Dashboard', 'bi-speedometer2', ['dashboard']),
+  ('inventory', 'Inventory', 'bi-box-seam', ['inventory', 'add_product', 'edit_product', 'product_details']),
+  ('categories', 'Categories', 'bi-tags', ['categories']),
+  ('suppliers', 'Suppliers', 'bi-truck', ['suppliers', 'add_supplier', 'edit_supplier']),
+  ('stock_in', 'Stock In', 'bi-box-arrow-in-down', ['stock_in']),
+  ('stock_out', 'Stock Out', 'bi-box-arrow-up', ['stock_out']),
+  ('stock_history', 'Stock History', 'bi-clock-history', ['stock_history', 'stock_adjustment']),
+  ('reports_page', 'Reports', 'bi-bar-chart-line', ['reports_page', 'export_report'])] %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="">
+    <span><strong>Auspify Inventory</strong><small>Stock control</small></span>
+  </a>
+  <nav class="side-nav">
+    {% for endpoint, label, icon, group in nav %}
+    <a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint in group }}"{% if request.endpoint in group %} aria-current="page"{% endif %}><i class="bi {{ icon }}"></i>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="side-foot">{{ today|dmy }}</div>
+</aside>
+<div class="sidebar-backdrop"></div>
+
+<div class="app-main">
+  <header class="topbar d-lg-none">
+    <button class="btn btn-icon" type="button" data-sidebar-toggle aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list fs-4"></i></button>
+    <strong>Auspify Inventory</strong>
+  </header>
+  <main class="content">{% block content %}{% endblock %}</main>
+</div>
+
+{% set icons = {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill', 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'} %}
+<div class="toast-container position-fixed top-0 end-0 p-3">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="toast toast-{{ category }} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body"><i class="bi {{ icons.get(category, 'bi-info-circle-fill') }} me-2"></i>{{ message }}</div>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content" id="confirmForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="modal-title fs-5" id="confirmTitle">Confirm</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmMessage"></div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger" id="confirmSubmit">Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

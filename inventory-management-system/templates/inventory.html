@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import select, empty_state, stock_bar, pager with context %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Inventory</h1><p>{{ result.total|num }} product{{ '' if result.total == 1 else 's' }}{% if filters.q or filters.category or filters.supplier or filters.status %} match your filters{% endif %}.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('add_product') }}"><i class="bi bi-plus-lg"></i> Add product</a></div>
+</div>
+
+<form class="card filter-bar" method="get" action="{{ url_for('inventory') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-4"><label class="form-label" for="q">Search</label>
+      <input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Name, product ID, SKU, category or supplier"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category" data-autosubmit><option value="">All</option>
+        {% for c in categories %}<option value="{{ c.id }}"{% if filters.category == c.id %} selected{% endif %}>{{ c.category_name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="supplier">Supplier</label>
+      <select class="form-select" id="supplier" name="supplier" data-autosubmit><option value="">All</option>
+        {% for s in suppliers %}<option value="{{ s.id }}"{% if filters.supplier == s.id %} selected{% endif %}>{{ s.supplier_name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="status">Stock status</label>
+      <select class="form-select" id="status" name="status" data-autosubmit>
+        <option value="">All</option>
+        {% for value, label in [('in', 'In Stock'), ('low', 'Low Stock'), ('out', 'Out of Stock')] %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">Search</button>
+      <a class="btn btn-light" href="{{ url_for('inventory') }}" title="Clear filters">Reset</a></div>
+  </div>
+</form>
+
+<div class="card">
+  {% if result.rows %}
+  <div class="table-responsive">
+  <table class="table table-ui align-middle mb-0">
+    <thead><tr><th>Product ID</th><th>Product</th><th>SKU</th><th>Category</th><th>Current stock</th><th>Unit</th><th class="num">Purchase price</th><th class="num">Selling price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for p in result.rows %}
+      <tr>
+        <td class="text-nowrap">{{ p.product_id }}</td>
+        <td><a class="row-link" href="{{ url_for('product_details', row_id=p.id) }}">{{ p.product_name }}</a>{% if p.supplier_name %}<div class="sub">{{ p.supplier_name }}</div>{% endif %}</td>
+        <td class="text-nowrap">{{ p.sku }}</td>
+        <td>{{ p.category_name }}</td>
+        <td>{{ stock_bar(p) }}</td>
+        <td>{{ p.unit }}</td>
+        <td class="num">{{ p.purchase_price|money }}</td>
+        <td class="num">{{ p.selling_price|money }}</td>
+        <td>{{ p.status|status_badge }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-icon" href="{{ url_for('product_details', row_id=p.id) }}" title="View" aria-label="View {{ p.product_name }}"><i class="bi bi-eye"></i></a>
+          <a class="btn btn-icon" href="{{ url_for('edit_product', row_id=p.id) }}" title="Edit" aria-label="Edit {{ p.product_name }}"><i class="bi bi-pencil"></i></a>
+          <button type="button" class="btn btn-icon text-danger" data-bs-toggle="modal" data-bs-target="#confirmModal" title="Delete" aria-label="Delete {{ p.product_name }}"
+            data-action="{{ url_for('delete_product', row_id=p.id) }}" data-title="Delete product" data-confirm-label="Delete product"
+            data-message="Delete “{{ p.product_name }}” ({{ p.sku }})? This cannot be undone. Products with stock history cannot be deleted."><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="card-foot"><span class="text-muted small">Page {{ result.page }} of {{ result.pages }}</span>{{ pager(result) }}</div>
+  {% else %}
+  <div class="card-body">
+    {% if filters.q or filters.category or filters.supplier or filters.status %}
+      {{ empty_state('bi-search', 'No products match', 'Try a different search or clear the filters.', url_for('inventory'), 'Clear filters') }}
+    {% else %}
+      {{ empty_state('bi-box-seam', 'No products yet', 'Add your first product to start tracking stock.', url_for('add_product'), 'Add product') }}
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, tx_table with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1><p>Stock position as of {{ today|dmy }}.</p></div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('add_product') }}"><i class="bi bi-plus-lg"></i> Add product</a>
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-arrow-left-right"></i> Update stock</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{{ url_for('stock_in') }}">Record stock in</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('stock_out') }}">Record stock out</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('stock_adjustment') }}">Adjust stock count</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="Key figures">
+  <div class="kpi kpi-hero">
+    <span class="kpi-label">Total inventory value</span>
+    <span class="kpi-value">{{ stats.inventory_value|money }}</span>
+    <span class="kpi-note">Stock on hand at purchase cost</span>
+  </div>
+  <div class="kpi"><span class="kpi-label">Total products</span><span class="kpi-value">{{ stats.total_products|num }}</span></div>
+  <div class="kpi"><span class="kpi-label">Total stock units</span><span class="kpi-value">{{ stats.total_units|num }}</span></div>
+  <div class="kpi"><span class="kpi-label">Stock in today</span><span class="kpi-value">{{ stats.in_units|num }}</span><span class="kpi-note">{{ stats.in_count }} transaction{{ '' if stats.in_count == 1 else 's' }}</span></div>
+  <div class="kpi"><span class="kpi-label">Stock out today</span><span class="kpi-value">{{ stats.out_units|num }}</span><span class="kpi-note">{{ stats.out_count }} transaction{{ '' if stats.out_count == 1 else 's' }}</span></div>
+  <div class="kpi kpi-warn"><span class="kpi-label">Low stock items</span><span class="kpi-value">{{ stats.low_stock|num }}</span></div>
+  <div class="kpi kpi-bad"><span class="kpi-label">Out of stock items</span><span class="kpi-value">{{ stats.out_of_stock|num }}</span></div>
+</section>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100">
+    <div class="card-head"><h2>Stock in vs stock out</h2><span class="text-muted small">Units, last 7 days</span></div>
+    <div class="card-body">
+      {% if flow_chart.stock_in|sum or flow_chart.stock_out|sum %}
+      <div class="chart-box"><canvas id="flowChart" data-chart='{{ flow_chart|tojson }}' role="img" aria-label="Stock in versus stock out for the last seven days"></canvas></div>
+      {% else %}{{ empty_state('bi-bar-chart', 'No movements this week', 'Record stock in or stock out to see the trend.', url_for('stock_in'), 'Record stock in') }}{% endif %}
+    </div></div></div>
+  <div class="col-lg-5"><div class="card h-100">
+    <div class="card-head"><h2>Inventory by category</h2><span class="text-muted small">Share of stock value</span></div>
+    <div class="card-body">
+      {% if category_chart.labels %}
+      <div class="chart-box"><canvas id="categoryChart" data-chart='{{ category_chart|tojson }}' data-currency="{{ currency }}" role="img" aria-label="Inventory value by category"></canvas></div>
+      {% else %}{{ empty_state('bi-pie-chart', 'No stock to chart', 'Add products with stock to see how value is distributed.', url_for('add_product'), 'Add product') }}{% endif %}
+    </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8"><div class="card h-100">
+    <div class="card-head"><h2>Recent stock movements</h2><a href="{{ url_for('stock_history') }}" class="small">View all</a></div>
+    {% if recent %}{{ tx_table(recent, compact=True) }}
+    {% else %}<div class="card-body">{{ empty_state('bi-clock-history', 'No movements yet', 'Stock in, stock out and adjustments will appear here.', url_for('stock_in'), 'Record stock in') }}</div>{% endif %}
+  </div></div>
+  <div class="col-xl-4"><div class="card h-100">
+    <div class="card-head"><h2>Low stock alerts</h2><a href="{{ url_for('reports_page', report='low_stock') }}" class="small">Report</a></div>
+    {% if alerts %}
+    <ul class="alert-list">
+      {% for p in alerts %}
+      <li>
+        <div><a class="row-link" href="{{ url_for('product_details', row_id=p.id) }}">{{ p.product_name }}</a>
+          <div class="sub">{{ p.current_stock|num }} left · minimum {{ p.minimum_stock|num }}</div></div>
+        <div class="text-end">{{ p.status|status_badge }}<div><a class="small" href="{{ url_for('stock_in', product=p.id) }}">Restock</a></div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="card-body">{{ empty_state('bi-check2-circle', 'Stock levels are healthy', 'No product is at or below its minimum level.') }}</div>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

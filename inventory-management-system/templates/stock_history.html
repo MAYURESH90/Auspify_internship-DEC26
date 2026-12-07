@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, tx_table, pager with context %}
+{% block title %}Stock history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock history</h1><p>{{ result.total|num }} transaction{{ '' if result.total == 1 else 's' }}. Every movement keeps its before and after quantities.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{{ url_for('stock_adjustment') }}"><i class="bi bi-sliders"></i> Stock adjustment</a></div>
+</div>
+<form class="card filter-bar" method="get" action="{{ url_for('stock_history') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-4"><label class="form-label" for="q">Search</label><input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Transaction ID, product, SKU or reference"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="type">Type</label>
+      <select class="form-select" id="type" name="type" data-autosubmit><option value="">All types</option>
+        {% for value, label in type_labels.items() %}<option value="{{ value }}"{% if filters.tx_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="date_from">From</label><input class="form-control" type="date" id="date_from" name="date_from" value="{{ filters.date_from or '' }}"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="date_to">To</label><input class="form-control" type="date" id="date_to" name="date_to" value="{{ filters.date_to or '' }}"></div>
+    <div class="col-6 col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Filter</button><a class="btn btn-light" href="{{ url_for('stock_history') }}">Reset</a></div>
+  </div>
+</form>
+<div class="card">
+  {% if result.rows %}
+  {{ tx_table(result.rows) }}
+  <div class="card-foot"><span class="text-muted small">Page {{ result.page }} of {{ result.pages }}</span>{{ pager(result) }}</div>
+  {% else %}<div class="card-body">
+    {% if filters.q or filters.tx_type or filters.date_from or filters.date_to %}{{ empty_state('bi-search', 'No transactions match', 'Try different filters or a wider date range.', url_for('stock_history'), 'Clear filters') }}
+    {% else %}{{ empty_state('bi-clock-history', 'No stock history yet', 'Record stock in or stock out to start the ledger.', url_for('stock_in'), 'Record stock in') }}{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% from "_macros.html" import field, textarea with context %}
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card form-narrow"><div class="card-body">
+    {{ field('supplier_name', 'Supplier name', form, errors, required=True, attrs='maxlength="120"') }}
+    <div class="row">
+      <div class="col-md-6">{{ field('contact_person', 'Contact person', form, errors, attrs='maxlength="80"') }}</div>
+      <div class="col-md-6">{{ field('phone', 'Phone number', form, errors, type='tel', attrs='maxlength="20"') }}</div>
+    </div>
+    {{ field('email', 'Email', form, errors, type='email', attrs='maxlength="120"') }}
+    {{ textarea('address', 'Address', form, errors, rows=3) }}
+  </div></div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save supplier</button>
+    <a class="btn btn-light" href="{{ url_for('suppliers') }}">Cancel</a>
+  </div>
+</form>

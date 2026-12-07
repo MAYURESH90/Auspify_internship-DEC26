@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, tx_table with context %}
+{% block title %}{{ product.product_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ product.product_name }}</h1><p>{{ product.product_id }} · {{ product.sku }} · {{ product.status|status_badge }}</p></div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('stock_in', product=product.id) }}"><i class="bi bi-box-arrow-in-down"></i> Stock in</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('stock_out', product=product.id) }}"><i class="bi bi-box-arrow-up"></i> Stock out</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('stock_adjustment', product=product.id) }}"><i class="bi bi-sliders"></i> Adjust</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('edit_product', row_id=product.id) }}"><i class="bi bi-pencil"></i> Edit</a>
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmModal"
+      data-action="{{ url_for('delete_product', row_id=product.id) }}" data-title="Delete product" data-confirm-label="Delete product"
+      data-message="Delete “{{ product.product_name }}” ({{ product.sku }})? This cannot be undone. Products with stock history cannot be deleted."><i class="bi bi-trash"></i> Delete</button>
+  </div>
+</div>
+
+<section class="kpi-grid kpi-compact" aria-label="Stock summary">
+  <div class="kpi"><span class="kpi-label">Current stock</span><span class="kpi-value">{{ product.current_stock|num }}</span><span class="kpi-note">{{ product.unit }}</span></div>
+  <div class="kpi"><span class="kpi-label">Minimum level</span><span class="kpi-value">{{ product.minimum_stock|num }}</span></div>
+  <div class="kpi"><span class="kpi-label">Maximum level</span><span class="kpi-value">{{ product.maximum_stock|num if product.maximum_stock is not none else '—' }}</span></div>
+  <div class="kpi"><span class="kpi-label">Stock value</span><span class="kpi-value">{{ product.stock_value|money }}</span><span class="kpi-note">at purchase price</span></div>
+</section>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-head"><h2>Details</h2></div><div class="card-body">
+    <dl class="detail-list">
+      <dt>Category</dt><dd>{{ product.category_name }}</dd>
+      <dt>Supplier</dt><dd>{{ product.supplier_name or '—' }}</dd>
+      <dt>Purchase price</dt><dd>{{ product.purchase_price|money }}</dd>
+      <dt>Selling price</dt><dd>{{ product.selling_price|money }}</dd>
+      <dt>Storage location</dt><dd>{{ product.storage_location or '—' }}</dd>
+      <dt>Date added</dt><dd>{{ product.created_at|dmy }}</dd>
+      <dt>Last updated</dt><dd>{{ product.updated_at|dmy }}</dd>
+      <dt>Description</dt><dd>{{ product.description or '—' }}</dd>
+    </dl></div></div></div>
+  <div class="col-lg-8"><div class="card h-100">
+    <div class="card-head"><h2>Stock history</h2><span class="text-muted small">{{ history.total }} transaction{{ '' if history.total == 1 else 's' }}</span></div>
+    {% if history.rows %}{{ tx_table(history.rows, show_product=False) }}
+    {% else %}<div class="card-body">{{ empty_state('bi-clock-history', 'No stock movements', 'This product has no history yet.', url_for('stock_in', product=product.id), 'Record stock in') }}</div>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

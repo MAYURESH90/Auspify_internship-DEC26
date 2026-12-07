@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Edit supplier{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Edit supplier</h1><p>{{ supplier.supplier_id }} · registered {{ supplier.created_at|dmy }}</p></div></div>
+{% include "_supplier_form.html" %}
+{% endblock %}

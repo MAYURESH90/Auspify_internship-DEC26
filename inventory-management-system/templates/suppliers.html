@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state with context %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Suppliers</h1><p>Vendors you receive stock from.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('add_supplier') }}"><i class="bi bi-plus-lg"></i> Add supplier</a></div>
+</div>
+<form class="card filter-bar" method="get" action="{{ url_for('suppliers') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-8 col-lg-6"><label class="form-label" for="q">Search suppliers</label><input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Name, contact, email, phone or ID"></div>
+    <div class="col-md-4 d-flex gap-2"><button class="btn btn-primary" type="submit">Search</button><a class="btn btn-light" href="{{ url_for('suppliers') }}">Reset</a></div>
+  </div>
+</form>
+<div class="card">
+  {% if suppliers %}
+  <div class="table-responsive"><table class="table table-ui align-middle mb-0">
+    <thead><tr><th>Supplier ID</th><th>Name</th><th>Contact person</th><th>Email</th><th>Phone</th><th>Address</th><th class="num">Products</th><th>Registered</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for s in suppliers %}
+      <tr>
+        <td class="text-nowrap">{{ s.supplier_id }}</td>
+        <td class="fw-medium">{{ s.supplier_name }}</td>
+        <td>{{ s.contact_person or '—' }}</td>
+        <td>{% if s.email %}<a href="mailto:{{ s.email }}">{{ s.email }}</a>{% else %}—{% endif %}</td>
+        <td class="text-nowrap">{{ s.phone or '—' }}</td>
+        <td>{{ s.address or '—' }}</td>
+        <td class="num"><a class="row-link" href="{{ url_for('inventory', supplier=s.id) }}">{{ s.product_count }}</a></td>
+        <td class="text-nowrap">{{ s.created_at|dmy }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-icon" href="{{ url_for('edit_supplier', row_id=s.id) }}" title="Edit" aria-label="Edit {{ s.supplier_name }}"><i class="bi bi-pencil"></i></a>
+          <button type="button" class="btn btn-icon text-danger" data-bs-toggle="modal" data-bs-target="#confirmModal" title="Delete" aria-label="Delete {{ s.supplier_name }}"
+            data-action="{{ url_for('delete_supplier', row_id=s.id) }}" data-title="Delete supplier" data-confirm-label="Delete supplier"
+            data-message="Delete “{{ s.supplier_name }}”? Suppliers linked to products or stock history cannot be deleted."><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="card-body">
+    {% if q %}{{ empty_state('bi-search', 'No suppliers match', 'Try a different search term.', url_for('suppliers'), 'Clear search') }}
+    {% else %}{{ empty_state('bi-truck', 'No suppliers yet', 'Add a supplier to link it to products and deliveries.', url_for('add_supplier'), 'Add supplier') }}{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

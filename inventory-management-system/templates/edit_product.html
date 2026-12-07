@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ product.product_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Edit product</h1><p>{{ product.product_id }} · {{ product.product_name }}</p></div></div>
+{% set mode = 'edit' %}
+{% include "_product_form.html" %}
+{% endblock %}

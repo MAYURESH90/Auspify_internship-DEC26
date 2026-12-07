@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, textarea, select, product_select, empty_state, tx_table with context %}
+{% block title %}Stock in{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock in</h1><p>Record stock received from a supplier. Quantity and average cost update immediately.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{{ url_for('stock_history') }}">Stock history</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><form method="post" id="stock-form" data-mode="in" class="card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-head"><h2>New stock in transaction</h2></div>
+    <div class="card-body">
+      {{ product_select(products, form, errors) }}
+      <div class="row">
+        <div class="col-md-6">{{ field('quantity', 'Quantity received', form, errors, required=True, attrs='inputmode="numeric" min="1"') }}</div>
+        <div class="col-md-6">{{ field('unit_price', 'Purchase price per unit (' ~ currency ~ ')', form, errors, required=True, attrs='inputmode="decimal"') }}</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6">{{ select('supplier_id', 'Supplier', form, errors, suppliers|map(attribute='id')|zip(suppliers|map(attribute='supplier_name'))|list, placeholder='No supplier') }}</div>
+        <div class="col-md-6">{{ field('transaction_date', 'Date', form, errors, type='date', attrs='max="' ~ today ~ '"') }}</div>
+      </div>
+      {{ field('reference_number', 'Reference number', form, errors, attrs='maxlength="60"', help='Invoice or delivery note number.') }}
+      {{ textarea('notes', 'Notes', form, errors, rows=2) }}
+    </div>
+    <div class="card-foot"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Record stock in</button></div>
+  </form></div>
+  <div class="col-lg-5">
+    <div class="card preview-card"><div class="card-head"><h2>Stock preview</h2></div><div class="card-body">
+      <dl class="detail-list" id="stock-preview" aria-live="polite">
+        <dt>Current stock</dt><dd data-preview="stock">—</dd>
+        <dt>After this transaction</dt><dd data-preview="after">—</dd>
+        <dt>Average cost after</dt><dd data-preview="cost">—</dd>
+        <dt>Status after</dt><dd data-preview="status">—</dd>
+      </dl>
+      <p class="text-muted small mb-0" data-preview="note">Select a product to see its current level.</p>
+    </div></div>
+  </div>
+</div>
+<div class="card mt-3"><div class="card-head"><h2>Recent stock in</h2></div>
+  {% if recent %}{{ tx_table(recent) }}{% else %}<div class="card-body">{{ empty_state('bi-box-arrow-in-down', 'Nothing received yet', 'Transactions you record here will be listed.') }}</div>{% endif %}
+</div>
+{% endblock %}

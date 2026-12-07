@@ -1,0 +1,96 @@
+{% macro field(name, label, form, errors, type='text', required=False, attrs='', help='') %}
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true"> *</span>{% endif %}</label>
+  <input type="{{ type }}" class="form-control{% if errors.get(name) %} is-invalid{% endif %}" id="{{ name }}" name="{{ name }}" value="{{ form.get(name) if form.get(name) is not none else '' }}"{% if required %} required{% endif %} {{ attrs|safe }}>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% elif help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea(name, label, form, errors, rows=3, required=False, help='') %}
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true"> *</span>{% endif %}</label>
+  <textarea class="form-control{% if errors.get(name) %} is-invalid{% endif %}" id="{{ name }}" name="{{ name }}" rows="{{ rows }}"{% if required %} required{% endif %}>{{ form.get(name) if form.get(name) is not none else '' }}</textarea>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% elif help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, form, errors, options, required=False, placeholder='Select…') %}
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true"> *</span>{% endif %}</label>
+  <select class="form-select{% if errors.get(name) %} is-invalid{% endif %}" id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}>
+    {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for value, text in options %}<option value="{{ value }}"{% if form.get(name)|string == value|string %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro product_select(products, form, errors, hide_empty=False) %}
+<div class="mb-3">
+  <label class="form-label" for="product_id">Product<span class="req" aria-hidden="true"> *</span></label>
+  <select class="form-select{% if errors.get('product_id') %} is-invalid{% endif %}" id="product_id" name="product_id" required>
+    <option value="">Select a product…</option>
+    {% for p in products %}
+    <option value="{{ p.id }}" data-stock="{{ p.current_stock }}" data-min="{{ p.minimum_stock }}" data-max="{{ p.maximum_stock if p.maximum_stock is not none else '' }}" data-unit="{{ p.unit }}" data-cost="{{ '%.2f'|format(p.purchase_price) }}" data-supplier="{{ p.supplier_id or '' }}"{% if form.get('product_id')|string == p.id|string %} selected{% endif %}{% if hide_empty and p.current_stock == 0 %} disabled{% endif %}>{{ p.product_name }} ({{ p.sku }}){% if hide_empty and p.current_stock == 0 %} - out of stock{% endif %}</option>
+    {% endfor %}
+  </select>
+  {% if errors.get('product_id') %}<div class="invalid-feedback">{{ errors['product_id'] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro empty_state(icon, title, text, action_url=None, action_label=None) %}
+<div class="empty-state">
+  <i class="bi {{ icon }}"></i>
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  {% if action_url %}<a class="btn btn-primary btn-sm" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro stock_bar(p) %}
+{% set cap = p.maximum_stock if p.maximum_stock else ([p.minimum_stock * 3, 1]|max) %}
+{% set pct = [(p.current_stock / cap * 100), 100]|min %}
+{% set cls = {'In Stock': 'ok', 'Low Stock': 'warn', 'Out of Stock': 'bad'}[p.status] %}
+<div class="stock-cell"><span class="num">{{ p.current_stock|num }}</span><span class="stock-track" aria-hidden="true"><span class="stock-fill {{ cls }}" style="width: {{ pct|round|int }}%"></span></span></div>
+{% endmacro %}
+
+{% macro pager(result) %}
+{% if result.pages > 1 %}
+{% set args = request.args.to_dict() %}
+<nav aria-label="Pagination"><ul class="pagination pagination-sm mb-0">
+  <li class="page-item{% if result.page == 1 %} disabled{% endif %}"><a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=result.page - 1)) }}">Previous</a></li>
+  {% for n in range(1, result.pages + 1) %}
+    {% if n == 1 or n == result.pages or (n - result.page)|abs <= 2 %}
+    <li class="page-item{% if n == result.page %} active{% endif %}"><a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=n)) }}">{{ n }}</a></li>
+    {% elif (n - result.page)|abs == 3 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+  {% endfor %}
+  <li class="page-item{% if result.page == result.pages %} disabled{% endif %}"><a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=result.page + 1)) }}">Next</a></li>
+</ul></nav>
+{% endif %}
+{% endmacro %}
+
+{% macro tx_table(items, show_product=True, compact=False) %}
+<div class="table-responsive">
+<table class="table table-ui align-middle mb-0">
+  <thead><tr>
+    <th>Date</th>{% if not compact %}<th>Transaction</th>{% endif %}<th>Type</th>
+    {% if show_product %}<th>Product</th>{% endif %}
+    <th class="num">Change</th><th class="num">{{ 'New stock' if compact else 'Stock before → after' }}</th>
+    {% if not compact %}<th>Reference / reason</th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% for t in items %}
+    <tr>
+      <td class="text-nowrap">{{ t.transaction_date|dmy }}</td>
+      {% if not compact %}<td class="text-nowrap fw-medium">{{ t.transaction_id }}</td>{% endif %}
+      <td>{{ t.transaction_type|type_badge }}</td>
+      {% if show_product %}<td><a class="row-link" href="{{ url_for('product_details', row_id=t.product_id) }}">{{ t.product_name }}</a><div class="sub">{{ t.sku }}</div></td>{% endif %}
+      <td class="num">{{ (t.new_stock - t.previous_stock)|signed }}</td>
+      <td class="num text-nowrap">{% if compact %}{{ t.new_stock|num }}{% else %}{{ t.previous_stock|num }} → {{ t.new_stock|num }}{% endif %}</td>
+      {% if not compact %}<td>{{ t.reason or '—' }}{% if t.reference_number %}<div class="sub">Ref {{ t.reference_number }}</div>{% endif %}{% if t.notes %}<div class="sub">{{ t.notes }}</div>{% endif %}</td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

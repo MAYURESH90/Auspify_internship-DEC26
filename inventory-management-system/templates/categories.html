@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state with context %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Categories</h1><p>Group products so stock and value can be reported by category.</p></div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#categoryModal" data-add-url="{{ url_for('add_category') }}"><i class="bi bi-plus-lg"></i> Add category</button></div>
+</div>
+<form class="card filter-bar" method="get" action="{{ url_for('categories') }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-8 col-lg-6"><label class="form-label" for="q">Search categories</label><input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Name, description or ID"></div>
+    <div class="col-md-4 d-flex gap-2"><button class="btn btn-primary" type="submit">Search</button><a class="btn btn-light" href="{{ url_for('categories') }}">Reset</a></div>
+  </div>
+</form>
+<div class="card">
+  {% if categories %}
+  <div class="table-responsive"><table class="table table-ui align-middle mb-0">
+    <thead><tr><th>Category ID</th><th>Name</th><th>Description</th><th class="num">Products</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for c in categories %}
+      <tr>
+        <td class="text-nowrap">{{ c.id|catid }}</td>
+        <td class="fw-medium">{{ c.category_name }}</td>
+        <td>{{ c.description or '—' }}</td>
+        <td class="num"><a class="row-link" href="{{ url_for('inventory', category=c.id) }}">{{ c.product_count }}</a></td>
+        <td class="text-nowrap">{{ c.created_at|dmy }}</td>
+        <td class="text-end text-nowrap">
+          <button type="button" class="btn btn-icon" data-bs-toggle="modal" data-bs-target="#categoryModal" title="Edit" aria-label="Edit {{ c.category_name }}"
+            data-edit-url="{{ url_for('edit_category', row_id=c.id) }}" data-name="{{ c.category_name }}" data-description="{{ c.description }}"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-icon text-danger" data-bs-toggle="modal" data-bs-target="#confirmModal" title="Delete" aria-label="Delete {{ c.category_name }}"
+            data-action="{{ url_for('delete_category', row_id=c.id) }}" data-title="Delete category" data-confirm-label="Delete category"
+            data-message="Delete the category “{{ c.category_name }}”? Categories assigned to products cannot be deleted."><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="card-body">
+    {% if q %}{{ empty_state('bi-search', 'No categories match', 'Try a different search term.', url_for('categories'), 'Clear search') }}
+    {% else %}{{ empty_state('bi-tags', 'No categories yet', 'Create a category before adding products.') }}{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form method="post" class="modal-content" id="categoryForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="categoryModalTitle">Add category</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label" for="category_name">Category name<span class="req"> *</span></label><input class="form-control" id="category_name" name="category_name" maxlength="80" required></div>
+      <div class="mb-0"><label class="form-label" for="category_description">Description</label><textarea class="form-control" id="category_description" name="description" rows="3" maxlength="300"></textarea></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="categorySubmit">Save category</button></div>
+  </form></div>
+</div>
+{% endblock %}

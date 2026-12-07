@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, textarea, select, product_select, empty_state, tx_table with context %}
+{% block title %}Stock adjustment{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock adjustment</h1><p>Correct a discrepancy after a physical count. The previous quantity, new quantity and difference are all recorded.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{{ url_for('stock_history', type='ADJUSTMENT') }}">Adjustment history</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><form method="post" id="stock-form" data-mode="adjust" class="card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-head"><h2>New adjustment</h2></div>
+    <div class="card-body">
+      {{ product_select(products, form, errors) }}
+      {{ field('new_quantity', 'Counted quantity', form, errors, required=True, attrs='inputmode="numeric" min="0"', help='The quantity that is actually on the shelf.') }}
+      <div class="row">
+        <div class="col-md-6">{{ select('reason', 'Reason', form, errors, ['Stock count correction', 'Damaged or expired', 'Found stock', 'Data entry error', 'Other']|zip(['Stock count correction', 'Damaged or expired', 'Found stock', 'Data entry error', 'Other'])|list, required=True, placeholder='Select a reason…') }}</div>
+        <div class="col-md-6">{{ field('transaction_date', 'Date', form, errors, type='date', attrs='max="' ~ today ~ '"') }}</div>
+      </div>
+      {{ field('reference_number', 'Reference number', form, errors, attrs='maxlength="60"') }}
+      {{ textarea('notes', 'Notes', form, errors, rows=2, help='Required when the reason is Other.') }}
+    </div>
+    <div class="card-foot"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Record adjustment</button></div>
+  </form></div>
+  <div class="col-lg-5">
+    <div class="card preview-card"><div class="card-head"><h2>Adjustment preview</h2></div><div class="card-body">
+      <dl class="detail-list" aria-live="polite">
+        <dt>System quantity</dt><dd data-preview="stock">—</dd>
+        <dt>Counted quantity</dt><dd data-preview="after">—</dd>
+        <dt>Difference</dt><dd data-preview="diff">—</dd>
+        <dt>Status after</dt><dd data-preview="status">—</dd>
+      </dl>
+      <p class="text-muted small mb-0" data-preview="note">Select a product to compare against the system quantity.</p>
+    </div></div>
+  </div>
+</div>
+<div class="card mt-3"><div class="card-head"><h2>Recent adjustments</h2></div>
+  {% if recent %}{{ tx_table(recent) }}{% else %}<div class="card-body">{{ empty_state('bi-sliders', 'No adjustments yet', 'Corrections you record here form a permanent audit trail.') }}</div>{% endif %}
+</div>
+{% endblock %}
