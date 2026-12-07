@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block heading %}Settings{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">Change password</div><div class="card-body">
+      <form method="post" action="{{ url_for('main.change_password') }}" class="needs-validation" novalidate>
+        {{ csrf() }}
+        <p class="text-muted">Signed in as <strong>{{ g.user.username }}</strong>.</p>
+        <div class="mb-3"><label class="form-label" for="current_password">Current password</label>
+          <input class="form-control" id="current_password" name="current_password" type="password" required autocomplete="current-password">
+          <div class="invalid-feedback">Enter your current password.</div></div>
+        <div class="mb-3"><label class="form-label" for="new_password">New password</label>
+          <input class="form-control" id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+          <div class="form-text">At least 8 characters, including a letter and a number.</div>
+          <div class="invalid-feedback">The new password must be at least 8 characters.</div></div>
+        <div class="mb-3"><label class="form-label" for="confirm_password">Confirm new password</label>
+          <input class="form-control" id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+          <div class="invalid-feedback">Repeat the new password.</div></div>
+        <button class="btn btn-primary" type="submit">Change password</button>
+      </form></div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">Records overview</div><div class="card-body">
+      <dl class="detail-list mb-0">
+        <dt>Current employees</dt><dd><a href="{{ url_for('main.employees') }}">{{ overview.employees }}</a></dd>
+        <dt>Archived employees</dt><dd><a href="{{ url_for('main.employees', archived=1) }}">{{ overview.archived }}</a></dd>
+        <dt>Departments</dt><dd><a href="{{ url_for('main.departments') }}">{{ overview.departments }}</a></dd>
+        <dt>History entries</dt><dd>{{ overview.history }}</dd>
+      </dl></div></div>
+    <div class="card"><div class="card-header">Permitted values</div><div class="card-body">
+      <dl class="detail-list mb-0">
+        <dt>Employment types</dt><dd>{{ employment_types|join(', ') }}</dd>
+        <dt>Employment statuses</dt><dd>{{ employment_statuses|join(', ') }}</dd>
+      </dl></div></div>
+  </div>
+</div>
+{% endblock %}

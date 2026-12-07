@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, avatar %}
+{% block heading %}Employee Profile{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-primary" href="{{ url_for('main.employees') }}"><i class="bi bi-arrow-left me-1"></i>All employees</a>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('main.employee_history', pk=employee.id) }}"><i class="bi bi-clock-history me-1"></i>History</a>
+    {% if employee.is_archived %}
+    <form method="post" action="{{ url_for('main.restore_employee', pk=employee.id) }}">{{ csrf() }}
+      <button class="btn btn-primary" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore employee</button></form>
+    {% else %}
+    <a class="btn btn-primary" href="{{ url_for('main.edit_employee', pk=employee.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <form method="post" action="{{ url_for('main.delete_employee', pk=employee.id) }}" data-confirm="Delete {{ employee.full_name }} ({{ employee.employee_id }})? The record is archived, hidden from lists and reports, and its history is kept. You can restore it later." data-confirm-title="Delete employee" data-confirm-label="Delete employee">
+      {{ csrf() }}<button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Delete</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if employee.is_archived %}<div class="alert alert-secondary"><i class="bi bi-archive me-1"></i>This employee is archived and is excluded from lists, the directory, reports and dashboard statistics.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body text-center">
+      {{ avatar(employee.first_name, employee.last_name, 'lg') }}
+      <h2 class="h4 mt-3 mb-1">{{ employee.full_name }}</h2>
+      <p class="text-muted mb-2">{{ employee.designation }}</p>
+      {{ status_badge(employee.employment_status) }}
+      <hr>
+      <dl class="detail-list text-start mb-0">
+        <dt>Employee ID</dt><dd>{{ employee.employee_id }}</dd>
+        <dt>Department</dt><dd><a href="{{ url_for('main.department_details', pk=employee.department_id) }}">{{ employee.department_name }}</a></dd>
+        <dt>Email</dt><dd><a href="mailto:{{ employee.email }}">{{ employee.email }}</a></dd>
+        <dt>Phone</dt><dd>{{ employee.phone }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Employment details</div><div class="card-body">
+      <dl class="detail-list">
+        <dt>Employment type</dt><dd>{{ employee.employment_type }}</dd>
+        <dt>Employment status</dt><dd>{{ employee.employment_status }}</dd>
+        <dt>Date of joining</dt><dd>{{ employee.joining_date|date_display }}</dd>
+        <dt>Reporting manager</dt>
+        <dd>{% if employee.manager_id %}<a href="{{ url_for('main.employee_details', pk=employee.manager_id) }}">{{ employee.manager_name }}</a> ({{ employee.manager_code }}){% else %}-{% endif %}</dd>
+        <dt>Basic salary</dt><dd>{{ employee.basic_salary|money }}</dd>
+      </dl></div></div>
+    <div class="card mb-3"><div class="card-header">Personal information</div><div class="card-body">
+      <dl class="detail-list">
+        <dt>Gender</dt><dd>{{ employee.gender or '-' }}</dd>
+        <dt>Date of birth</dt><dd>{{ employee.date_of_birth|date_display }}</dd>
+        <dt>Address</dt><dd>{{ employee.address }}</dd>
+      </dl></div></div>
+    <div class="card mb-3"><div class="card-header">Direct reports</div><div class="card-body">
+      {% for r in reports %}<div class="activity-item"><a href="{{ url_for('main.employee_details', pk=r.id) }}">{{ r.full_name }}</a> <span class="text-muted">({{ r.employee_id }}, {{ r.designation }})</span></div>
+      {% else %}<p class="text-muted mb-0">No employees report to {{ employee.first_name }}.</p>{% endfor %}</div></div>
+    <div class="card"><div class="card-header d-flex justify-content-between align-items-center">Recent activity
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.employee_history', pk=employee.id) }}">Full history</a></div><div class="card-body">
+      {% for h in history %}<div class="activity-item d-flex justify-content-between gap-3">
+        <div>{{ h.action_type|capitalize }}{% if h.field_changed %}: {{ h.field_changed }}{% endif %}</div>
+        <div class="small text-muted text-nowrap">{{ h.changed_at|datetime_display }}</div></div>
+      {% endfor %}
+      <div class="small text-muted mt-3">Created {{ employee.created_at|datetime_display }}. Last updated {{ employee.updated_at|datetime_display }}.</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

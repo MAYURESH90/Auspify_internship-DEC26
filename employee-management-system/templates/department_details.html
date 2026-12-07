@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, avatar, empty_state %}
+{% block heading %}{{ department.department_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-primary" href="{{ url_for('main.departments') }}"><i class="bi bi-arrow-left me-1"></i>All departments</a>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url_for('main.edit_department', pk=department.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <form method="post" action="{{ url_for('main.delete_department', pk=department.id) }}" data-confirm="Delete the {{ department.department_name }} department? Departments with employees cannot be deleted until those employees are reassigned." data-confirm-title="Delete department" data-confirm-label="Delete department">
+      {{ csrf() }}<button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Delete</button></form>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Department information</div><div class="card-body">
+      <dl class="detail-list">
+        <dt>Department ID</dt><dd>{{ department.department_id }}</dd>
+        <dt>Head</dt><dd>{% if department.department_head_id %}<a href="{{ url_for('main.employee_details', pk=department.department_head_id) }}">{{ department.head_name }}</a>{% else %}-{% endif %}</dd>
+        <dt>Employees</dt><dd>{{ department.employee_count }}{% if department.archived_count %} (plus {{ department.archived_count }} archived){% endif %}</dd>
+        <dt>Created</dt><dd>{{ department.created_at|datetime_display }}</dd>
+        <dt>Description</dt><dd>{{ department.description or '-' }}</dd>
+      </dl></div></div>
+    {% if department.employee_count or department.archived_count %}
+    <div class="card"><div class="card-header">Reassign employees</div><div class="card-body">
+      <p class="text-muted">Move everyone in this department, including archived records, to another department. This is required before the department can be deleted.</p>
+      {% if other_departments %}
+      <form method="post" action="{{ url_for('main.reassign_department', pk=department.id) }}" data-confirm="Move all employees from {{ department.department_name }} to the selected department?" data-confirm-title="Reassign employees" data-confirm-label="Reassign">
+        {{ csrf() }}
+        <label class="form-label" for="target_department">Move to</label>
+        <select class="form-select mb-3" id="target_department" name="target_department" required>
+          <option value="">Select department</option>{% for d in other_departments %}<option value="{{ d.id }}">{{ d.department_name }}</option>{% endfor %}</select>
+        <button class="btn btn-primary" type="submit">Reassign employees</button>
+      </form>
+      {% else %}<p class="mb-0">Create another department first to reassign these employees.</p>{% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header">Employees in this department</div>
+      {% if members %}
+      <div class="table-responsive"><table class="table table-ems">
+        <thead><tr><th>Employee</th><th>Designation</th><th>Joined</th><th>Status</th></tr></thead>
+        <tbody>{% for e in members %}<tr>
+          <td><div class="person">{{ avatar(e.first_name, e.last_name) }}<div><a href="{{ url_for('main.employee_details', pk=e.id) }}">{{ e.full_name }}</a><small>{{ e.employee_id }}</small></div></div></td>
+          <td>{{ e.designation }}</td><td>{{ e.joining_date|date_display }}</td><td>{{ status_badge(e.employment_status) }}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<div class="card-body">{{ empty_state('bi-people', 'No employees here', 'Employees assigned to this department will be listed here.', url_for('main.add_employee'), 'Add employee') }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

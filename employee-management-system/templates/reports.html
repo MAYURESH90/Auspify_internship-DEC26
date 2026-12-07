@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_state %}
+{% block heading %}Reports{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-3 no-print">
+    <div class="list-group report-nav">
+      {% for r in report_types %}
+      <a class="list-group-item list-group-item-action {{ 'active' if r.key == report.key }}" href="{{ url_for('main.reports_view', type=r.key) }}">
+        <i class="bi {{ r.icon }}" aria-hidden="true"></i><span>{{ r.title }}<small>{{ r.description }}</small></span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-9">
+    <form method="get" class="card mb-3 no-print">
+      <div class="card-body"><input type="hidden" name="type" value="{{ report.key }}">
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-3"><label class="form-label" for="department">Department</label>
+            <select class="form-select" id="department" name="department"><option value="">All departments</option>
+              {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if args.get('department') == d.id|string }}>{{ d.department_name }}</option>{% endfor %}</select></div>
+          <div class="col-6 col-md-3"><label class="form-label" for="status">Status</label>
+            <select class="form-select" id="status" name="status" {{ 'disabled' if report.status_locked }}>
+              {% if report.status_locked %}<option>{{ report.status }}</option>{% else %}<option value="">All statuses</option>
+              {% for s in employment_statuses %}<option {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}{% endif %}</select></div>
+          <div class="col-6 col-md-3"><label class="form-label" for="joined_from">Joined from</label>
+            <input class="form-control" id="joined_from" name="joined_from" type="date" value="{{ args.get('joined_from', '') }}"></div>
+          <div class="col-6 col-md-3"><label class="form-label" for="joined_to">Joined to</label>
+            <input class="form-control" id="joined_to" name="joined_to" type="date" value="{{ args.get('joined_to', '') }}"></div>
+          <div class="col-12 d-flex flex-wrap gap-2 mt-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Apply filters</button>
+            <a class="btn btn-outline-primary" href="{{ url_for('main.reports_view', type=report.key) }}">Reset</a>
+            <a class="btn btn-accent ms-md-auto" href="{{ export_url }}"><i class="bi bi-download me-1"></i>Export CSV</a>
+            <button class="btn btn-outline-primary" type="button" data-print><i class="bi bi-printer me-1"></i>Print</button>
+          </div>
+        </div>
+      </div>
+    </form>
+    <h2 class="h5 mb-3">{{ report.title }}</h2>
+    {% for note in report.notes %}<div class="alert alert-info py-2">{{ note }}</div>{% endfor %}
+    <div class="row g-3 mb-3">
+      {% for label, value in report.summary %}
+      <div class="col-6 col-md-4 col-xl"><div class="card h-100"><div class="card-body py-3"><div class="stat-value fs-4">{{ value }}</div><div class="stat-label">{{ label }}</div></div></div></div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      {% if report.rows %}
+      <div class="table-responsive"><table class="table table-ems">
+        <thead><tr>{% for c in report.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in report.rows %}<tr>
+          {% for cell in row %}
+            {% if loop.index0 == report.status_column %}<td>{{ status_badge(cell) }}</td>
+            {% elif cell is number %}<td class="text-end">{{ cell }}</td>
+            {% elif cell is string and cell[:4]|length == 4 and cell[4:5] == '-' and cell|length == 10 %}<td class="text-nowrap">{{ cell|date_display }}</td>
+            {% else %}<td>{{ cell }}</td>{% endif %}
+          {% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% else %}<div class="card-body">{{ empty_state('bi-file-earmark-x', 'No records for this report', 'No employee records match the selected report and filters. Try widening the filters.') }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

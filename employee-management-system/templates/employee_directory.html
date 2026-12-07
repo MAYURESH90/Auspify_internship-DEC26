@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, avatar, empty_state, paginate %}
+{% block heading %}Employee Directory{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">{{ pagination.total }} employee{{ '' if pagination.total == 1 else 's' }}</p>
+  <div class="btn-group" role="group" aria-label="Layout">
+    <a class="btn btn-sm {{ 'btn-primary' if view != 'list' else 'btn-outline-primary' }}" href="{{ url_for('main.directory', **dict(args, view='cards')) }}"><i class="bi bi-grid me-1"></i>Cards</a>
+    <a class="btn btn-sm {{ 'btn-primary' if view == 'list' else 'btn-outline-primary' }}" href="{{ url_for('main.directory', **dict(args, view='list')) }}"><i class="bi bi-list-ul me-1"></i>List</a>
+  </div>
+</div>
+{% include "_employee_filters.html" %}
+{% if employees %}
+  {% if view == 'list' %}
+  <div class="card"><div class="table-responsive"><table class="table table-ems">
+    <thead><tr><th>Name</th><th>Employee ID</th><th>Department</th><th>Designation</th><th>Status</th></tr></thead>
+    <tbody>{% for e in employees %}<tr>
+      <td><div class="person">{{ avatar(e.first_name, e.last_name) }}<a href="{{ url_for('main.employee_details', pk=e.id) }}">{{ e.full_name }}</a></div></td>
+      <td>{{ e.employee_id }}</td><td>{{ e.department_name }}</td><td>{{ e.designation }}</td><td>{{ status_badge(e.employment_status) }}</td></tr>{% endfor %}</tbody></table></div></div>
+  {% else %}
+  <div class="row g-3">{% for e in employees %}
+    <div class="col-12 col-sm-6 col-xl-4 col-xxl-3">
+      <a class="card person-card" href="{{ url_for('main.employee_details', pk=e.id) }}">
+        <div class="person mb-3">{{ avatar(e.first_name, e.last_name) }}<div><span class="name">{{ e.full_name }}</span><small>{{ e.employee_id }}</small></div></div>
+        <div>{{ e.designation }}</div><div class="text-muted mb-3">{{ e.department_name }}</div>
+        {{ status_badge(e.employment_status) }}
+      </a></div>{% endfor %}</div>
+  {% endif %}
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('bi-person-vcard', 'No employees found', 'Adjust the search or filters to see more people.', url_for('main.directory'), 'Clear filters') }}</div></div>
+{% endif %}
+{{ paginate(pagination) }}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, avatar, sort_th, empty_state, paginate %}
+{% block heading %}{{ 'Archived Employees' if args.get('archived') == '1' else 'Employees' }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">{{ pagination.total }} record{{ '' if pagination.total == 1 else 's' }} found</p>
+  <a class="btn btn-primary" href="{{ url_for('main.add_employee') }}"><i class="bi bi-person-plus me-1"></i>Add employee</a>
+</div>
+{% include "_employee_filters.html" %}
+<div class="card">
+  {% if employees %}
+  <div class="table-responsive"><table class="table table-ems">
+    <thead><tr>
+      {{ sort_th('Employee ID', 'employee_id') }}{{ sort_th('Employee name', 'name') }}<th scope="col">Email</th><th scope="col">Phone</th>
+      {{ sort_th('Department', 'department') }}{{ sort_th('Designation', 'designation') }}{{ sort_th('Joining date', 'joining_date') }}
+      <th scope="col">Employment type</th>{{ sort_th('Status', 'status') }}<th scope="col" class="text-end">Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for e in employees %}
+      <tr>
+        <td class="text-nowrap">{{ e.employee_id }}</td>
+        <td><div class="person">{{ avatar(e.first_name, e.last_name) }}<a href="{{ url_for('main.employee_details', pk=e.id) }}">{{ e.full_name }}</a></div></td>
+        <td>{{ e.email }}</td><td class="text-nowrap">{{ e.phone }}</td><td>{{ e.department_name }}</td><td>{{ e.designation }}</td>
+        <td class="text-nowrap">{{ e.joining_date|date_display }}</td><td class="text-nowrap">{{ e.employment_type }}</td>
+        <td>{{ status_badge(e.employment_status) }}</td>
+        <td><div class="row-actions">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.employee_details', pk=e.id) }}" title="View details" aria-label="View {{ e.full_name }}"><i class="bi bi-eye"></i></a>
+          {% if e.is_archived %}
+          <form method="post" action="{{ url_for('main.restore_employee', pk=e.id) }}">{{ csrf() }}
+            <button class="btn btn-sm btn-outline-primary" type="submit" title="Restore" aria-label="Restore {{ e.full_name }}"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+          {% else %}
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.edit_employee', pk=e.id) }}" title="Edit" aria-label="Edit {{ e.full_name }}"><i class="bi bi-pencil"></i></a>
+          <form method="post" action="{{ url_for('main.delete_employee', pk=e.id) }}" data-confirm="Delete {{ e.full_name }} ({{ e.employee_id }})? The record is archived, hidden from lists and reports, and its history is kept. You can restore it later." data-confirm-title="Delete employee" data-confirm-label="Delete employee">
+            {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete" aria-label="Delete {{ e.full_name }}"><i class="bi bi-trash"></i></button></form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="card-body">{{ empty_state('bi-search', 'No employees match', 'Try a different search or clear the filters. You can also register a new employee.', url_for('main.add_employee'), 'Add employee') }}</div>
+  {% endif %}
+</div>
+{{ paginate(pagination) }}
+{% endblock %}

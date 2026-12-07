@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty_state %}
+{% block heading %}Departments{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+  <form method="get" class="d-flex gap-2 flex-grow-1 search-narrow" role="search">
+    <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by department ID, name or head" aria-label="Search departments">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i><span class="visually-hidden">Search</span></button>
+    {% if q %}<a class="btn btn-outline-primary" href="{{ url_for('main.departments') }}">Reset</a>{% endif %}
+  </form>
+  <a class="btn btn-primary" href="{{ url_for('main.add_department') }}"><i class="bi bi-plus-lg me-1"></i>Add department</a>
+</div>
+<div class="card">
+  {% if departments %}
+  <div class="table-responsive"><table class="table table-ems">
+    <thead><tr><th>Department ID</th><th>Name</th><th>Description</th><th>Department head</th><th class="text-end">Employees</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>{% for d in departments %}<tr>
+      <td class="text-nowrap">{{ d.department_id }}</td>
+      <td><a class="fw-medium text-decoration-none" href="{{ url_for('main.department_details', pk=d.id) }}">{{ d.department_name }}</a></td>
+      <td class="text-muted">{{ (d.description or '-')|truncate(70) }}</td>
+      <td>{{ d.head_name or '-' }}</td>
+      <td class="text-end"><a href="{{ url_for('main.employees', department=d.id) }}">{{ d.employee_count }}</a></td>
+      <td class="text-nowrap">{{ d.created_at[:10]|date_display }}</td>
+      <td><div class="row-actions">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.department_details', pk=d.id) }}" title="View" aria-label="View {{ d.department_name }}"><i class="bi bi-eye"></i></a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.edit_department', pk=d.id) }}" title="Edit" aria-label="Edit {{ d.department_name }}"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="{{ url_for('main.delete_department', pk=d.id) }}" data-confirm="Delete the {{ d.department_name }} department? Departments with employees cannot be deleted until those employees are reassigned." data-confirm-title="Delete department" data-confirm-label="Delete department">
+          {{ csrf() }}<button class="btn btn-sm btn-outline-danger" type="submit" title="Delete" aria-label="Delete {{ d.department_name }}"><i class="bi bi-trash"></i></button></form>
+      </div></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="card-body">{% if q %}{{ empty_state('bi-search', 'No departments match', 'Try a different department ID, name or head.', url_for('main.departments'), 'Clear search') }}
+    {% else %}{{ empty_state('bi-diagram-3', 'No departments yet', 'Create departments so employees can be assigned to them.', url_for('main.add_department'), 'Add department') }}{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+<form method="get" class="card mb-3 no-print" role="search">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4"><label class="form-label" for="q">Search</label>
+        <input class="form-control" id="q" name="q" type="search" value="{{ args.get('q', '') }}" placeholder="Name, employee ID, email, phone or designation"></div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="department">Department</label>
+        <select class="form-select" id="department" name="department"><option value="">All</option>
+          {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if args.get('department') == d.id|string }}>{{ d.department_name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status"><option value="">All</option>
+          {% for s in employment_statuses %}<option {{ 'selected' if args.get('status') == s }}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="employment_type">Employment type</label>
+        <select class="form-select" id="employment_type" name="employment_type"><option value="">All</option>
+          {% for t in employment_types %}<option {{ 'selected' if args.get('employment_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="joined_from">Joined from</label>
+        <input class="form-control" id="joined_from" name="joined_from" type="date" value="{{ args.get('joined_from', '') }}"></div>
+      <div class="col-6 col-lg-2"><label class="form-label" for="joined_to">Joined to</label>
+        <input class="form-control" id="joined_to" name="joined_to" type="date" value="{{ args.get('joined_to', '') }}"></div>
+      {% if request.endpoint != 'main.directory' %}<div class="col-12 col-lg-auto d-flex align-items-center">
+        <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="archived" name="archived" value="1" {{ 'checked' if args.get('archived') == '1' }}>
+          <label class="form-check-label" for="archived">Show archived</label></div></div>{% endif %}
+      <div class="col-12 col-lg d-flex gap-2 justify-content-lg-end">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+        <a class="btn btn-outline-primary" href="{{ url_for(request.endpoint) }}">Reset</a></div>
+    </div>
+    {% for key in ('sort', 'dir', 'view') %}{% if args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ args.get(key) }}">{% endif %}{% endfor %}
+  </div>
+</form>

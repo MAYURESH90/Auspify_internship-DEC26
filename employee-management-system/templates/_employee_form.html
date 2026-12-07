@@ -1,0 +1,36 @@
+{% from "_macros.html" import csrf, field, select %}
+{% if not departments %}
+<div class="alert alert-warning">Employees must belong to a department. <a href="{{ url_for('main.add_department') }}" class="alert-link">Create a department</a> before registering employees.</div>
+{% endif %}
+<form method="post" class="needs-validation" novalidate>
+  {{ csrf() }}
+  <div class="card mb-3"><div class="card-header">Personal information</div><div class="card-body"><div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="employee_id_display">Employee ID</label>
+      <input class="form-control" id="employee_id_display" value="{{ employee.employee_id if employee else 'Generated automatically when saved' }}" disabled></div>
+    <div class="col-md-6"></div>
+    <div class="col-md-6">{{ field('first_name', 'First name', values, errors, required=true, maxlength=50) }}</div>
+    <div class="col-md-6">{{ field('last_name', 'Last name', values, errors, required=true, maxlength=50) }}</div>
+    <div class="col-md-6">{{ field('email', 'Email address', values, errors, type='email', required=true, maxlength=254, placeholder='name@company.com') }}</div>
+    <div class="col-md-6">{{ field('phone', 'Phone number', values, errors, type='tel', required=true, maxlength=20, pattern='\\+?[0-9][0-9\\s\\-().]{5,19}', placeholder='+1 555 010 2000') }}</div>
+    <div class="col-md-6">{{ select('gender', 'Gender (optional)', genders|zip(genders)|list, values, errors, blank='Not specified') }}</div>
+    <div class="col-md-6">{{ field('date_of_birth', 'Date of birth (optional)', values, errors, type='date', max=today) }}</div>
+    <div class="col-12"><label class="form-label" for="address">Address <span class="text-danger" aria-hidden="true">*</span></label>
+      <textarea class="form-control{% if errors.get('address') %} is-invalid{% endif %}" id="address" name="address" rows="2" maxlength="255" required>{{ values.get('address', '') or '' }}</textarea>
+      <div class="invalid-feedback">{{ errors.get('address') or 'Enter the employee address.' }}</div></div>
+  </div></div></div>
+
+  <div class="card mb-3"><div class="card-header">Employment details</div><div class="card-body"><div class="row g-3">
+    <div class="col-md-6">{{ select('department_id', 'Department', departments|map(attribute='id')|zip(departments|map(attribute='department_name'))|list, values, errors, required=true, blank='Select department') }}</div>
+    <div class="col-md-6">{{ field('designation', 'Job designation', values, errors, required=true, maxlength=80) }}</div>
+    <div class="col-md-6">{{ field('joining_date', 'Date of joining', values, errors, type='date', required=true, min='1980-01-01', max=joining_max) }}</div>
+    <div class="col-md-6">{{ select('manager_id', 'Reporting manager (optional)', managers|map(attribute='id')|zip(managers|map(attribute='full_name'))|list, values, errors, blank='No reporting manager') }}</div>
+    <div class="col-md-6">{{ select('employment_type', 'Employment type', employment_types|zip(employment_types)|list, values, errors, required=true, blank='Select type') }}</div>
+    <div class="col-md-6">{{ select('employment_status', 'Employment status', employment_statuses|zip(employment_statuses)|list, values, errors, required=true, blank='Select status') }}</div>
+    <div class="col-md-6">{{ field('basic_salary', 'Basic salary (optional)', values, errors, type='number', min=0, step='0.01', help='Visible to signed-in administrators only.') }}</div>
+  </div></div></div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ 'Save changes' if employee else 'Register employee' }}</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.employee_details', pk=employee.id) if employee else url_for('main.employees') }}">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,17 @@
+{% from "_macros.html" import csrf, field, select %}
+<form method="post" class="needs-validation" novalidate>
+  {{ csrf() }}
+  <div class="card mb-3"><div class="card-body"><div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="department_id_display">Department ID</label>
+      <input class="form-control" id="department_id_display" value="{{ department.department_id if department else 'Generated automatically when saved' }}" disabled></div>
+    <div class="col-md-6">{{ field('department_name', 'Department name', values, errors, required=true, maxlength=100) }}</div>
+    <div class="col-12"><label class="form-label" for="description">Description (optional)</label>
+      <textarea class="form-control{% if errors.get('description') %} is-invalid{% endif %}" id="description" name="description" rows="3" maxlength="500">{{ values.get('description', '') or '' }}</textarea>
+      <div class="invalid-feedback">{{ errors.get('description') or 'Enter a shorter description.' }}</div></div>
+    <div class="col-md-6">{{ select('department_head_id', 'Department head (optional)', managers|map(attribute='id')|zip(managers|map(attribute='full_name'))|list, values, errors, blank='No department head') }}</div>
+  </div></div></div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ 'Save changes' if department else 'Create department' }}</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.department_details', pk=department.id) if department else url_for('main.departments') }}">Cancel</a>
+  </div>
+</form>

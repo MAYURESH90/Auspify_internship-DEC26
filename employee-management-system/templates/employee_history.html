@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginate, empty_state %}
+{% block heading %}History: {{ employee.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+  <a class="btn btn-outline-primary" href="{{ url_for('main.employee_details', pk=employee.id) }}"><i class="bi bi-arrow-left me-1"></i>Back to profile</a>
+  <span class="text-muted">{{ employee.employee_id }}. This audit trail is read-only.</span>
+</div>
+<div class="card">
+  {% if history %}
+  <div class="table-responsive"><table class="table table-ems">
+    <thead><tr><th>Date and time</th><th>Action</th><th>Field changed</th><th>Previous value</th><th>Updated value</th></tr></thead>
+    <tbody>{% for h in history %}
+      <tr><td class="text-nowrap">{{ h.changed_at|datetime_display }}</td><td>{{ h.action_type|capitalize }}</td><td>{{ h.field_changed or '-' }}</td>
+        <td>{{ h.old_value or '-' }}</td><td>{{ h.new_value or '-' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="card-body">{{ empty_state('bi-clock-history', 'No history yet', 'Changes to this record will be listed here.') }}</div>{% endif %}
+</div>
+{{ paginate(pagination) }}
+{% endblock %}
